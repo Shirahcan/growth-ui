@@ -18,6 +18,9 @@ export { PlanRadarView } from './plan/PlanRadarView';
 export type { PlanRadarViewProps } from './plan/PlanRadarView';
 // G7f: Plan > Needs a refresh, the published posts most in need of a refresh with their reasons (no AI).
 export { RefreshQueueView, type RefreshQueueItem } from './plan/RefreshQueueView';
+// G8b: the landing page's form and the view counter (client components).
+export { LandingForm, ViewBeacon, DEFAULT_LANDING_FORM_WORDS } from './landing/public/LandingForm';
+export type { LandingFormFields, LandingFormProps, LandingFormResult, LandingFormWords } from './landing/public/LandingForm';
 export type { PlanIdea, PlanIdeas, PlanCalendarItem, RadarSignal, RadarStalePost, SkipReason } from './plan/types';
 export { thisMonth, shiftMonth } from './plan/dates';
 export { areaHref } from './GrowthProvider';

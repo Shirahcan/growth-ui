@@ -8,6 +8,9 @@ export { PublicBlogList, BlogCategoryRow, BlogCardGrid, BlogPager } from './Publ
 export type { PublicBlogListProps } from './PublicBlogList';
 export { PublicPostArticle } from './PublicPostArticle';
 export type { PublicPostArticleProps, PublicPostColumn, PublicPostPart } from './PublicPostArticle';
+// G8b: a landing page with no design of its own (server-safe).
+export { PublicLandingFrame } from './PublicLandingFrame';
+export type { PublicLandingFrameProps } from './PublicLandingFrame';
 export { blogDate, blogDateLine, blogPageHref, blogPageParam } from './dates';
 export { postHead, postJsonLd } from './postHead';
 export type { PostHead, PostHeadSite, PostHeadSource } from './postHead';
