@@ -282,3 +282,22 @@
 .gr-landing-done { margin-top: 2rem; padding: 1.25rem; border: 1px solid #d1fae5; border-radius: 1rem; background: rgb(236 253 245 / 0.7); }
 .gr-landing-done-title { font-weight: 600; color: var(--gr-ink, #0f172a); }
 .gr-landing-done-body { margin-top: 0.25rem; font-size: 0.875rem; color: var(--gr-ink-soft, #475569); }
+
+/* "Pick up where you left off" above a list (ReadMarkers, G8b). */
+.gr-read-resume { margin: 0 0 1.5rem; font-size: 0.875rem; line-height: 1.25rem; color: var(--gr-ink-soft, #475569); }
+.gr-read-resume-link { font-weight: 600; color: var(--gr-accent, #4361ee); text-decoration: none; outline: none; }
+.gr-read-resume-link:hover { text-decoration: underline; }
+
+/* The newsletter signup (SubscribeForm, G8b): full width in a footer, centred inside a post. */
+.gr-subscribe { display: grid; gap: 0.5rem; }
+.gr-subscribe-row { display: grid; gap: 0.5rem; }
+.gr-subscribe-inline .gr-subscribe-row { justify-items: center; }
+.gr-subscribe-inline .gr-subscribe-input { max-width: 24rem; border-radius: var(--gr-radius-pill, 9999px); padding: 0.5rem 1rem; }
+.gr-subscribe-inline .gr-subscribe-submit { width: auto; padding: 0.625rem 2rem; }
+.gr-subscribe-centre, .gr-subscribe-inline .gr-subscribe-fine { text-align: center; }
+.gr-subscribe-fine { margin: 0; font-size: 0.75rem; line-height: 1rem; color: var(--gr-ink-muted, #64748b); }
+.gr-subscribe-fine a { color: inherit; text-decoration: underline; }
+.gr-subscribe-done {
+  padding: 0.75rem; font-size: 0.875rem; color: var(--gr-ink, #0f172a);
+  border: 1px solid rgb(67 97 238 / 0.2); border-radius: 0.75rem; background: rgb(67 97 238 / 0.05);
+}
