@@ -120,6 +120,8 @@ export type { BlogCategory, BlogCtaKind, BlogPageWidth, BlogPostDetail, BlogPost
 export { PostHelpers } from './blog/PostHelpers';
 export type { PostHelpersProps, ProofreadIssue } from './blog/PostHelpers';
 export { PostSeoPanel, PostSeoScore, seoScoreColor, usePostSeo } from './blog/PostSeoPanel';
+export { EmailCheckPanel, EmailCheckScore, useEmailCheck } from './campaigns/EmailCheckPanel';
+export type { EmailCheckPanelProps, EmailCheckResult } from './campaigns/EmailCheckPanel';
 export type { PostSeoPanelProps, SeoGroup, SeoItem, SeoJump, SeoResult } from './blog/PostSeoPanel';
 export { KeepReading, DEFAULT_KEEP_READING_WORDS } from './blog/reading/KeepReading';
 export type { KeepReadingProps, KeepReadingWords } from './blog/reading/KeepReading';
