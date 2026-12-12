@@ -57,9 +57,62 @@ export interface SharePanelProps {
   brand?: Partial<FrameBrand>;
   /** Save what is on screen first (the host's save); resolves false when it could not. */
   flush?: () => Promise<boolean>;
+  /**
+   * The product's finished pieces, shown on a tab nothing has been written for yet as "what this post becomes"
+   * (growth templates mirror D2d). The product's own words, handed in by the host; never saved or copied out.
+   */
+  examples?: ShareExample[];
+}
+
+export interface ShareExample {
+  key: string;
+  channel: Channel;
+  /** A few words naming it ("CRS change"), shown on its chip when a channel has more than one. */
+  label: string;
+  audience?: string;
+  fields: Record<string, unknown>;
 }
 
 const nothingWaiting = async () => true;
+
+/** What one piece is called in a sentence ("an example Medium story"). */
+const PIECE: Record<Channel, string> = { linkedin_post: 'LinkedIn post', linkedin_article: 'LinkedIn article', google_post: 'Google update', medium: 'Medium story' };
+
+/** An empty tab's example: the finished piece in the destination's own frame, plainly marked as an example. */
+function ShareExampleView({ channel, examples, brand, width, onWidth }: { channel: Channel; examples: ShareExample[]; brand: FrameBrand; width: FrameWidth; onWidth: (w: FrameWidth) => void }) {
+  const [picked, setPicked] = useState<string | null>(null);
+  const shown = examples.find((e) => e.key === picked) ?? examples[0];
+  if (!shown) return null;
+  const Frame = FRAMES[channel];
+
+  return (
+    <section className="gr-stack" aria-label={`An example ${PIECE[channel]}`}>
+      <b style={{ fontSize: 14 }}>An example {PIECE[channel]}</b>
+      <span className="gr-hint">A finished piece for another post{shown.audience ? `, for ${shown.audience.toLowerCase()}` : ''}. Yours is written from this post when you ask for it.</span>
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+        {examples.length > 1 ? (
+          <div role="radiogroup" aria-label="Which example" style={{ display: 'flex', gap: 6 }}>
+            {examples.map((e) => (
+              <button key={e.key} type="button" role="radio" aria-checked={e.key === shown.key} className={`gr-button ${e.key === shown.key ? 'gr-button-primary' : 'gr-button-quiet'}`} onClick={() => setPicked(e.key)} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
+                {e.label}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        <div role="group" aria-label="Example width" style={{ display: 'flex', gap: 6 }}>
+          {(['desktop', 'mobile'] as const).map((w) => (
+            <button key={w} type="button" aria-pressed={width === w} className={`gr-button ${width === w ? 'gr-button-primary' : 'gr-button-quiet'}`} onClick={() => onWidth(w)} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
+              {w === 'desktop' ? 'Desktop' : 'Mobile'}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style={{ border: '1px dashed #C9C9DA', borderRadius: 10, overflow: 'hidden' }}>
+        <Frame fields={shown.fields} brand={brand} width={width} />
+      </div>
+    </section>
+  );
+}
 
 /**
  * "Share this post" (growth templates mirror C3): the post as a LinkedIn post, a LinkedIn article, a Google Business
@@ -67,7 +120,7 @@ const nothingWaiting = async () => true;
  * channel's own checks, previewed as the destination draws it, and copied out. Nothing is posted anywhere.
  * BARE CONTENT for the host's slide-in panel, which owns the title and the scrolling.
  */
-export function SharePanel({ post, brand, flush = nothingWaiting }: SharePanelProps) {
+export function SharePanel({ post, brand, flush = nothingWaiting, examples = [] }: SharePanelProps) {
   const { notify, onError, words, canEdit } = useGrowth();
   const ch = useChannels(post.uuid, flush);
   const [tab, setTab] = useState<Channel>('linkedin_post');
@@ -200,7 +253,10 @@ export function SharePanel({ post, brand, flush = nothingWaiting }: SharePanelPr
           ) : null}
         </>
       ) : (
-        <p className="gr-hint">Nothing written for {dest.tab} yet. {canEdit ? `${words.assistant} drafts it from the post’s published words.` : ''}</p>
+        <>
+          <p className="gr-hint">Nothing written for {dest.tab} yet. {canEdit ? `${words.assistant} drafts it from the post’s published words.` : ''}</p>
+          <ShareExampleView channel={tab} examples={examples.filter((e) => e.channel === tab)} brand={frameBrand} width={width} onWidth={setWidth} />
+        </>
       )}
     </div>
   );

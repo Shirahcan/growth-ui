@@ -1,17 +1,17 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { GrowthProvider, SharePanel } from '../src';
+import { GrowthProvider, SharePanel, type ShareExample } from '../src';
 
 const checks = (score: number, verify = false) => ({ channel: 'linkedin_post', score, pass: 85, verify_open: verify, groups: [{ name: 'Feed', errors: 0, items: [{ label: 'Hook is 210 characters or fewer', ok: true, weight: 12, field: 'hook' }] }] });
 const piece = (channel: string, saved: boolean, score = 0, fields: Record<string, unknown> = {}) => ({ channel, saved, fields, ai_used: saved ? true : null, made_by: null, updated_at: null, copied_at: null, copied_by: null, checks: { ...checks(score), channel } });
 const list = (first: ReturnType<typeof piece>) => ({ data: { channels: [first, piece('linkedin_article', false), piece('google_post', false), piece('medium', false)] } });
 
-function mount(request: ReturnType<typeof vi.fn>) {
+function mount(request: ReturnType<typeof vi.fn>, examples?: ShareExample[]) {
   const onError = vi.fn();
   const onNotice = vi.fn();
   render(
     <GrowthProvider product="portify" request={request as never} hrefFor={((t: string) => `/admin/growth/${t}`) as never} onError={onError} onNotice={onNotice} words={{ audiences: {}, assistant: 'Porter', product: 'Portify' }}>
-      <SharePanel post={{ uuid: 'p1' }} />
+      <SharePanel post={{ uuid: 'p1' }} examples={examples} />
     </GrowthProvider>,
   );
 
@@ -36,6 +36,40 @@ describe('the share panel', () => {
     expect(request).toHaveBeenLastCalledWith('POST', 'blog/posts/p1/channels/linkedin_post', {});
     expect(screen.getByText('Ready. Read it through.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Write it again' })).toBeTruthy();
+  });
+
+  it('shows an empty tab the product\'s example in its frame, switches between examples, and drafting replaces it (D2d)', async () => {
+    const examples: ShareExample[] = [
+      { key: 'li_post', channel: 'linkedin_post', label: 'CRS change', audience: 'Skilled workers', fields: { hook: 'If you checked your Express Entry score in October' } },
+      { key: 'li_emp', channel: 'linkedin_post', label: 'Employers', audience: 'Employers', fields: { hook: 'Many LMIA delays start before the application.' } },
+      { key: 'medium', channel: 'medium', label: 'Founder essay', fields: { title: 'Finding immigration help should not feel like a gamble' } },
+    ];
+    const request = vi.fn()
+      .mockResolvedValueOnce(list(piece('linkedin_post', false)))
+      .mockResolvedValueOnce({ message: 'Ready.', data: { channel: piece('linkedin_post', true, 90, { hook: 'This post, as a feed post' }) } });
+    mount(request, examples);
+
+    expect(await screen.findByText('An example LinkedIn post')).toBeTruthy();
+    expect(screen.getByText(/A finished piece for another post, for skilled workers/)).toBeTruthy();
+    expect(screen.getAllByText(/If you checked your Express Entry score in October/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Employers' }));
+    expect(screen.getAllByText(/Many LMIA delays start before the application/).length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Medium' }));
+    expect(screen.getByText('An example Medium story')).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Which example' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'LinkedIn post' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft with Porter' })); });
+    expect(screen.queryByText('An example LinkedIn post')).toBeNull();
+  });
+
+  it('shows no example when the host gives none', async () => {
+    mount(vi.fn().mockResolvedValueOnce(list(piece('linkedin_post', false))));
+
+    expect(await screen.findByText(/Nothing written for LinkedIn post yet/)).toBeTruthy();
+    expect(screen.queryByText(/An example/)).toBeNull();
   });
 
   it('keeps copying closed below the pass mark and while a VERIFY is open', async () => {
