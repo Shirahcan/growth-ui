@@ -1,0 +1,154 @@
+import { useCallback, useEffect, useState } from 'react';
+
+import { useGrowth } from '../../GrowthProvider';
+import { unwrap, type Envelope } from '../../plan/types';
+import type { SeoGroup } from '../PostSeoPanel';
+
+/** growth-service's four channels (growth templates mirror C2), in the order the panel shows them. */
+export const CHANNELS = ['linkedin_post', 'linkedin_article', 'google_post', 'medium'] as const;
+export type Channel = (typeof CHANNELS)[number];
+
+/** pml-kit ChannelChecks, as growth-service returns it with every piece. */
+export interface ChannelCheck {
+  channel: Channel;
+  score: number;
+  pass: number;
+  /** The piece still carries a [VERIFY ...] marker the author has to settle. */
+  verify_open: boolean;
+  groups: SeoGroup[];
+}
+
+/** One channel's current piece. `fields` is the channel's own shape (see the frames); absent pieces carry empty fields. */
+export interface ChannelPiece {
+  channel: Channel;
+  saved: boolean;
+  fields: Record<string, unknown>;
+  ai_used: boolean | null;
+  made_by: string | null;
+  updated_at: string | null;
+  copied_at: string | null;
+  copied_by: string | null;
+  checks: ChannelCheck;
+}
+
+/** A refusal the service explains (422 with its readiness list, or 409 "already written"): shown, never an error. */
+export interface ChannelRefusal {
+  message: string;
+  checks: string[];
+}
+
+function refusalOf(e: unknown): ChannelRefusal | null {
+  const res = (e as { response?: { status?: number; data?: { message?: string; errors?: { readiness?: string[] } } } })?.response;
+  if ((res?.status !== 422 && res?.status !== 409) || !res.data?.message) return null;
+
+  return { message: res.data.message, checks: res.data.errors?.readiness ?? [] };
+}
+
+/** Fields the service sets from the post itself; the panel shows them read-only. */
+export const OWNED_FIELDS = ['source_url', 'canonical_url', 'link', 'image_url', 'image_alt', 'kind'] as const;
+
+export interface UseChannels {
+  pieces: Partial<Record<Channel, ChannelPiece>>;
+  failed: boolean;
+  working: Channel | null;
+  /** The service's own sentence after the last draft (including when it fell back to the post's own words). */
+  message: string;
+  refusal: ChannelRefusal | null;
+  reload: () => void;
+  draft: (channel: Channel, replace: boolean) => Promise<void>;
+  save: (channel: Channel, fields: Record<string, unknown>) => Promise<boolean>;
+  markCopied: (channel: Channel) => Promise<void>;
+}
+
+/**
+ * A post's channel versions (LinkedIn post, LinkedIn article, Google update, Medium story). Reading is free; drafting
+ * is ONE model call made because the author pressed the button (never on a timer). Nothing is posted anywhere.
+ */
+export function useChannels(uuid: string, flush: () => Promise<boolean>): UseChannels {
+  const { request, onError } = useGrowth();
+  const [pieces, setPieces] = useState<Partial<Record<Channel, ChannelPiece>>>({});
+  const [failed, setFailed] = useState(false);
+  const [reads, setReads] = useState(0);
+  const [working, setWorking] = useState<Channel | null>(null);
+  const [message, setMessage] = useState('');
+  const [refusal, setRefusal] = useState<ChannelRefusal | null>(null);
+
+  useEffect(() => {
+    let alive = true;
+
+    request<Envelope<{ channels: ChannelPiece[] }>>('GET', `blog/posts/${uuid}/channels`)
+      .then((res) => {
+        if (!alive) return;
+        const next: Partial<Record<Channel, ChannelPiece>> = {};
+        for (const piece of unwrap(res).channels) next[piece.channel] = piece;
+        setPieces(next);
+        setFailed(false);
+      })
+      .catch((e) => {
+        if (!alive) return;
+        setFailed(true);
+        onError(e);
+      });
+
+    return () => {
+      alive = false;
+    };
+  }, [request, onError, uuid, reads]);
+
+  const put = useCallback((piece: ChannelPiece) => setPieces((p) => ({ ...p, [piece.channel]: piece })), []);
+
+  const draft = useCallback(
+    async (channel: Channel, replace: boolean) => {
+      setWorking(channel);
+      setRefusal(null);
+      setMessage('');
+      try {
+        if (!(await flush())) {
+          setRefusal({ message: 'Your last change to the post is not saved yet. Save it, then ask again.', checks: [] });
+
+          return;
+        }
+        const res = await request<Envelope<{ channel: ChannelPiece }>>('POST', `blog/posts/${uuid}/channels/${channel}`, replace ? { replace: true } : {});
+        put(unwrap(res).channel);
+        setMessage(res.message ?? '');
+      } catch (e) {
+        const r = refusalOf(e);
+        if (r) setRefusal(r);
+        else onError(e);
+      } finally {
+        setWorking(null);
+      }
+    },
+    [request, onError, uuid, flush, put],
+  );
+
+  const save = useCallback(
+    async (channel: Channel, fields: Record<string, unknown>) => {
+      try {
+        const res = await request<Envelope<{ channel: ChannelPiece }>>('PATCH', `blog/posts/${uuid}/channels/${channel}`, { fields });
+        put(unwrap(res).channel);
+
+        return true;
+      } catch (e) {
+        onError(e);
+
+        return false;
+      }
+    },
+    [request, onError, uuid, put],
+  );
+
+  const markCopied = useCallback(
+    async (channel: Channel) => {
+      try {
+        const res = await request<Envelope<{ channel: ChannelPiece }>>('POST', `blog/posts/${uuid}/channels/${channel}/copied`, {});
+        put(unwrap(res).channel);
+      } catch (e) {
+        onError(e);
+      }
+    },
+    [request, onError, uuid, put],
+  );
+
+  return { pieces, failed, working, message, refusal, reload: useCallback(() => setReads((n) => n + 1), []), draft, save, markCopied };
+}

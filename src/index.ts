@@ -119,6 +119,13 @@ export type { BlogCategory, BlogCtaKind, BlogPageWidth, BlogPostDetail, BlogPost
 // The reader-facing list and post are in `./public` (server-safe).
 export { PostHelpers } from './blog/PostHelpers';
 export type { PostHelpersProps, ProofreadIssue } from './blog/PostHelpers';
+// "Share this post" (growth templates mirror C3): a post's LinkedIn post, LinkedIn article, Google update and Medium story.
+export { SharePanel } from './blog/share/SharePanel';
+export type { SharePanelProps } from './blog/share/SharePanel';
+export { GoogleUpdateFrame, LinkedInArticleFrame, LinkedInPostFrame, MediumStoryFrame } from './blog/share/ShareFrames';
+export type { FrameBrand, FrameProps, FrameWidth } from './blog/share/ShareFrames';
+export { CHANNELS as SHARE_CHANNELS, useChannels } from './blog/share/useChannels';
+export type { Channel as ShareChannel, ChannelCheck, ChannelPiece } from './blog/share/useChannels';
 export { PostSeoPanel, PostSeoScore, seoScoreColor, usePostSeo } from './blog/PostSeoPanel';
 export { EmailCheckPanel, EmailCheckScore, useEmailCheck } from './campaigns/EmailCheckPanel';
 export type { EmailCheckPanelProps, EmailCheckResult } from './campaigns/EmailCheckPanel';
