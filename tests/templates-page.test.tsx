@@ -12,6 +12,7 @@ const asked = (request: ReturnType<typeof vi.fn>, method: string, path: string) 
 const rows = [
   { key: 'full-guide', kind: 'post', name: 'Classic', version: 2, status: 'active', parts: 17, source: null },
   { key: 'portify-weekly', kind: 'email', name: 'Portify Weekly', version: 1, status: 'active', parts: 10, source: { kind: 'post', uuid: 'u', title: 'LMIA guide', words: 'keep' } },
+  { key: 'waitlist', kind: 'page', name: 'Waitlist page', version: 1, status: 'active', parts: 3, source: null },
 ];
 
 function mount(request: ReturnType<typeof vi.fn>, onEdit = vi.fn(), framePreview = vi.fn(async () => null), onError = vi.fn(), onPreview?: ReturnType<typeof vi.fn>) {
@@ -39,6 +40,9 @@ describe('the Templates page', () => {
     expect(screen.getByText('Made from “LMIA guide”')).toBeTruthy();
     expect(screen.getByText(/Newsletter template, 10 parts, version 1/)).toBeTruthy();
     await waitFor(() => expect(framePreview).toHaveBeenCalledWith('full-guide'));
+    // A landing page template is framed by the product too (the page a visitor gets), never read as an email.
+    await waitFor(() => expect(framePreview).toHaveBeenCalledWith('waitlist'));
+    expect(asked(request, 'GET', 'layouts/waitlist/reader-preview')).toBe(false);
     await waitFor(() => expect(asked(request, 'GET', 'layouts/portify-weekly/reader-preview')).toBe(true));
   });
 

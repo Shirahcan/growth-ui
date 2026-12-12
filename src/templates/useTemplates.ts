@@ -107,7 +107,8 @@ export function useTemplates(options: TemplatesOptions = {}) {
     };
   }, [request, onError, filter, q, reloadKey]);
 
-  // Each template's thumbnail, once: a blog template as its reader page, a newsletter as the email an inbox shows.
+  // Each template's thumbnail, once: a blog template as its reader page, a landing page template as the page a visitor
+  // gets (the product's frame for both), a newsletter as the email an inbox shows.
   useEffect(() => {
     if (!rows) return;
     rows.forEach((t) => {
@@ -117,7 +118,7 @@ export function useTemplates(options: TemplatesOptions = {}) {
       const done = (p: TemplatePreview | null) => {
         if (mounted.current) setPreviews((all) => ({ ...all, [id]: p }));
       };
-      if (t.kind === 'post' && framePreview) {
+      if ((t.kind === 'post' || t.kind === 'page') && framePreview) {
         framePreview(t.key).then((frame) => done(frame ? { nodes: [], tree: null, frame } : null)).catch(() => done(null));
       } else {
         request<Envelope<{ preview: { kind: string; html?: string } }>>('GET', `layouts/${encodeURIComponent(t.key)}/reader-preview`)
