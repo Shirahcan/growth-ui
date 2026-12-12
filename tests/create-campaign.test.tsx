@@ -4,7 +4,7 @@ import { GrowthProvider, createCampaignSteps, useCreateCampaignFlow, type Create
 
 const hrefFor = (tab: string) => `/admin/growth/${tab}`;
 const layouts = [
-  { key: 'portify-weekly', name: 'Portify Weekly', parts: 6 },
+  { key: 'portify-weekly', name: 'Portify Weekly', parts: 6, subject_max: 40 },
   { key: 'draw-alert', name: 'Draw alert', parts: 3 },
 ];
 
@@ -92,7 +92,8 @@ describe('creating a newsletter', () => {
 
     expect(screen.getByTestId('valid').textContent).toBe('Write a subject line.');
     fireEvent.change(screen.getByLabelText('Subject'), { target: { value: 'Express Entry draw: 2,500 invitations at CRS 520 this week' } });
-    expect(screen.getByText(/^\d+ of 45 characters: most inboxes cut off the rest/)).toBeTruthy();
+    // The picked template's own limit (the number its email check scores against), not a constant.
+    expect(await screen.findByText(/^\d+ of 40 characters: most inboxes cut off the rest/)).toBeTruthy();
 
     let created: Awaited<ReturnType<CreateCampaignFlow['create']>> = null;
     await act(async () => {

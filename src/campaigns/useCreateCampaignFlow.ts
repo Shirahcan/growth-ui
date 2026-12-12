@@ -11,6 +11,8 @@ export interface CampaignTemplate {
   name: string;
   /** How many parts the structure has, so the choice says how much it holds. */
   parts: number;
+  /** The subject length this template's email check uses (its own score, else the product's); absent from an older service. */
+  subject_max?: number;
 }
 
 /** What the create flow decides. Kept as the host wizard's draft, so an interrupted pick is resumed. */
@@ -55,8 +57,16 @@ export interface CreateCampaignFlowOptions {
   defaultTemplate?: string;
 }
 
-/** Inbox guidance, as the service's field labels say it: longer still saves, but gets cut off in most inboxes. */
-export const SUBJECT_GUIDE = 45;
+/**
+ * Inbox guidance when the service does not say (an older service): longer still saves, but gets cut off in most inboxes.
+ * The service's own number, the one its email check scores against, is the template's `subject_max`.
+ */
+export const SUBJECT_GUIDE = 50;
+
+/** The subject length to guide against for the picked template: the service's number, else the fallback. */
+export function subjectGuideFor(templates: CampaignTemplate[] | null, layoutKey: string | null): number {
+  return templates?.find((t) => t.key === layoutKey)?.subject_max ?? SUBJECT_GUIDE;
+}
 
 /**
  * Creating a newsletter or an alert (blog on growth-service N1e): pick the kind, an email template and the subject, and
@@ -83,7 +93,7 @@ export function useCreateCampaignFlow(options: CreateCampaignFlowOptions = {}): 
     request<Envelope<{ layouts: CampaignTemplate[] }>>('GET', 'layouts?kind=email')
       .then((res) => {
         if (!live) return;
-        const list = unwrap(res).layouts.map((l) => ({ key: l.key, name: l.name, parts: l.parts ?? 0 }));
+        const list = unwrap(res).layouts.map((l) => ({ key: l.key, name: l.name, parts: l.parts ?? 0, subject_max: l.subject_max }));
         setTemplates(list);
         setLoadError(null);
         // Preselect the product's default (or the first) unless a resumed draft already holds a template still offered.

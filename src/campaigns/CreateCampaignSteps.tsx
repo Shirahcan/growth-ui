@@ -3,7 +3,7 @@ import { FilePick } from '../blog/CreatePostSteps';
 import { TemplateCards } from '../blog/TemplateCards';
 import { Field, INPUT, LoadError, Loading, Notice, OptionCards, Refusal } from '../ui/primitives';
 import { KIND_OPTIONS } from './choices';
-import { SUBJECT_GUIDE, type CreateCampaignFlow } from './useCreateCampaignFlow';
+import { subjectGuideFor, type CreateCampaignFlow } from './useCreateCampaignFlow';
 
 /**
  * Creating a newsletter or an alert (blog on growth-service N1e), as steps for the HOST's wizard shell, as
@@ -102,7 +102,8 @@ function TemplateStep({ flow }: { flow: CreateCampaignFlow }) {
 function SubjectStep({ flow, assistant }: { flow: CreateCampaignFlow; assistant: string }) {
   const length = flow.draft.subject.trim().length;
   const fromDocument = flow.draft.start === 'document' && flow.document !== null;
-  const over = length > SUBJECT_GUIDE;
+  const guide = subjectGuideFor(flow.templates, flow.draft.layout_key);
+  const over = length > guide;
 
   return (
     <div className="gr-stack">
@@ -118,7 +119,7 @@ function SubjectStep({ flow, assistant }: { flow: CreateCampaignFlow; assistant:
       ) : null}
       <Field
         label="Subject"
-        hint={`${length} of ${SUBJECT_GUIDE} characters${over ? ': most inboxes cut off the rest, so lead with what matters.' : '.'}`}
+        hint={`${length} of ${guide} characters${over ? ': most inboxes cut off the rest, so lead with what matters.' : '.'}`}
       >
         {(id) => <input id={id} className={INPUT} maxLength={255} value={flow.draft.subject} onChange={(e) => flow.patch({ subject: e.target.value })} />}
       </Field>
