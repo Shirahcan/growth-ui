@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { GrowthProvider } from '../src/GrowthProvider';
 import { TemplatesPage } from '../src/templates/TemplatesPage';
@@ -82,6 +82,35 @@ describe('the Templates page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
     expect(await screen.findByText('"Classic" is the only blog template left, so it stays: add another blog template first.')).toBeTruthy();
     expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('offers a chip per category with its count, filters by it, and says when a template\'s figures were true (D2c)', async () => {
+    const library = [
+      { key: 'daily-digest', kind: 'email', name: 'The Daily', version: 1, status: 'active', parts: 6, library: { category: 'Daily digest', audience: 'Applicants', description: 'Three minutes on what moved today.', examples_as_of: '2026-11-22' } },
+      { key: 'lmia-wages', kind: 'post', name: 'Blog post: LMIA wages', version: 1, status: 'active', parts: 9, library: { category: 'Blog post', audience: 'Employers', description: 'About 800 words for employers.', examples_as_of: '2026-11-22' } },
+      { key: 'crs-changes-short', kind: 'post', name: 'Short blog: policy update', version: 1, status: 'active', parts: 12, library: { category: 'Blog post' } },
+      rows[0],
+    ];
+    const request = vi.fn(async (_m: string, path: string) => (path === 'layouts' ? { data: { layouts: library } } : { data: { preview: {} } }));
+    mount(request);
+
+    const chips = within(await screen.findByRole('radiogroup', { name: 'Category' })).getAllByRole('radio').map((c) => c.textContent);
+    expect(chips).toEqual(['Every category (4)', 'Daily digest (1)', 'Blog post (2)']);
+    expect(screen.getByText('For employers. About 800 words for employers.')).toBeTruthy();
+    expect(screen.getAllByText('Figures as of 22 November 2026: check them before you publish or send.')).toHaveLength(2);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Blog post (2)' }));
+    expect(screen.queryByText('The Daily')).toBeNull();
+    expect(screen.queryByText('Classic')).toBeNull();
+    expect(screen.getByText('Short blog: policy update')).toBeTruthy();
+  });
+
+  it('shows no category chips when no template carries one', async () => {
+    const request = vi.fn(async (_m: string, path: string) => (path === 'layouts' ? { data: { layouts: rows } } : { data: { preview: {} } }));
+    mount(request);
+
+    expect(await screen.findByText('Classic')).toBeTruthy();
+    expect(screen.queryByRole('radiogroup', { name: 'Category' })).toBeNull();
   });
 
   it('opens a template in the designer from its picture or its menu', async () => {

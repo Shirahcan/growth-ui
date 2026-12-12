@@ -15,6 +15,38 @@ export interface TemplateRow {
   updated_at?: string;
   /** What it was made from, when an admin made it from a post or a newsletter. */
   source?: { kind: 'post' | 'newsletter'; uuid: string; title: string; words: 'keep' | 'guidance' } | null;
+  /** A finished template's shelf details (pml `library`): its category, who it is for, one line, and the date its figures were true. */
+  library?: TemplateLibrary | null;
+}
+
+export interface TemplateLibrary {
+  category?: string;
+  audience?: string;
+  description?: string;
+  /** YYYY-MM-DD: the date the template's own figures and examples were checked. */
+  examples_as_of?: string;
+  subject?: string;
+  preheader?: string;
+}
+
+/** "2026-11-22" as "22 November 2026"; anything else as given. */
+export function asOfDate(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  return `${Number(m[3])} ${months[Number(m[2]) - 1] ?? m[2]} ${m[1]}`;
+}
+
+/** The categories the listed templates carry, in the order they first appear, with how many each holds. */
+export function categoriesOf(rows: TemplateRow[]): Array<{ name: string; count: number }> {
+  const counts = new Map<string, number>();
+  rows.forEach((r) => {
+    const c = r.library?.category?.trim();
+    if (c) counts.set(c, (counts.get(c) ?? 0) + 1);
+  });
+
+  return [...counts].map(([name, count]) => ({ name, count }));
 }
 
 export type TemplateFilter = 'all' | 'post' | 'email' | 'retired';

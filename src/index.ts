@@ -94,7 +94,7 @@ export { TemplateCards, TemplateThumb } from './blog/TemplateCards';
 export { TemplatesPage } from './templates/TemplatesPage';
 export type { TemplatesPageProps } from './templates/TemplatesPage';
 export { useTemplates } from './templates/useTemplates';
-export type { TemplateRow, TemplateFilter, TemplatesOptions } from './templates/useTemplates';
+export type { TemplateRow, TemplateFilter, TemplatesOptions, TemplateLibrary } from './templates/useTemplates';
 export { useNewTemplateFlow } from './templates/useNewTemplateFlow';
 export type { NewTemplateDraft, NewTemplateFlow, NewTemplateKind, NewTemplateStart, NewTemplateWords } from './templates/useNewTemplateFlow';
 export { newTemplateSteps } from './templates/NewTemplateSteps';

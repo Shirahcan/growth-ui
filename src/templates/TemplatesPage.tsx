@@ -3,7 +3,9 @@ import { useGrowth } from '../GrowthProvider';
 import { TemplateThumb } from '../blog/TemplateCards';
 import { fieldError } from '../settings/SourceDialog';
 import { Button, ChoiceGroup, Dialog, Empty, Field, INPUT, Kebab, LoadError, Loading, Pill, Refusal, copyText } from '../ui/primitives';
-import { useTemplates, type TemplateFilter, type TemplateRow, type TemplatesOptions } from './useTemplates';
+import { asOfDate, categoriesOf, useTemplates, type TemplateFilter, type TemplateRow, type TemplatesOptions } from './useTemplates';
+
+const ALL_CATEGORIES = '';
 
 export interface TemplatesPageProps extends TemplatesOptions {
   /** Open a template in the host's designer. */
@@ -36,6 +38,12 @@ export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPage
   const [retiring, setRetiring] = useState<TemplateRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
+  const [category, setCategory] = useState(ALL_CATEGORIES);
+  // Chips come from the templates listed now, so a type or a search never offers an empty category. A chosen category
+  // that the list no longer holds falls back to all of them rather than showing nothing.
+  const categories = t.rows ? categoriesOf(t.rows) : [];
+  const activeCategory = categories.some((c) => c.name === category) ? category : ALL_CATEGORIES;
+  const shown = t.rows && activeCategory !== ALL_CATEGORIES ? t.rows.filter((r) => r.library?.category?.trim() === activeCategory) : t.rows;
 
   const run = async (work: () => Promise<unknown>, done: string) => {
     setBusy(true);
@@ -71,12 +79,23 @@ export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPage
         </Field>
       </div>
       <ChoiceGroup<TemplateFilter> label="Which templates" value={t.filter} options={FILTERS} onChange={t.setFilter} />
+      {categories.length > 0 ? (
+        <ChoiceGroup<string>
+          label="Category"
+          value={activeCategory}
+          options={[
+            { value: ALL_CATEGORIES, label: `Every category (${t.rows?.length ?? 0})` },
+            ...categories.map((c) => ({ value: c.name, label: `${c.name} (${c.count})` })),
+          ]}
+          onChange={setCategory}
+        />
+      ) : null}
 
       {t.failed ? (
         <LoadError message={t.failed} onRetry={t.reload} />
-      ) : t.rows === null ? (
+      ) : t.rows === null || shown === null ? (
         <Loading label="Loading the templates…" />
-      ) : t.rows.length === 0 ? (
+      ) : shown.length === 0 ? (
         <Empty>
           {t.filter === 'retired'
             ? 'No retired templates. A template you retire waits here, and you can restore it.'
@@ -84,7 +103,7 @@ export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPage
         </Empty>
       ) : (
         <ul className="gr-template-cards gr-template-shelf" aria-label="Templates">
-          {t.rows.map((row) => {
+          {shown.map((row) => {
             const retired = row.status === 'retired';
 
             return (
@@ -113,6 +132,15 @@ export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPage
                   {retired ? <> <Pill>Retired</Pill></> : null}
                 </span>
                 {row.source ? <span className="gr-template-meta">Made from &ldquo;{row.source.title}&rdquo;</span> : null}
+                {row.library?.description ? (
+                  <span className="gr-template-meta">
+                    {row.library.audience ? <>For {row.library.audience.toLowerCase()}. </> : null}
+                    {row.library.description}
+                  </span>
+                ) : null}
+                {row.library?.examples_as_of ? (
+                  <span className="gr-template-meta">Figures as of {asOfDate(row.library.examples_as_of)}: check them before you publish or send.</span>
+                ) : null}
               </li>
             );
           })}
