@@ -27,6 +27,8 @@ export interface SeoGroup {
 export interface SeoResult {
   score: number;
   pass: number;
+  /** The template's own name for its check ("Rank Math", "Email check"); null or absent = no name of its own. */
+  check_name?: string | null;
   groups: SeoGroup[];
   serp: { url: string; title: string; description: string };
   /** The product's own length limits, for the meters (absent from an older service: no meters). */
@@ -222,6 +224,7 @@ export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareIma
     <div className="gr-stack">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: 13, fontWeight: 800, borderRadius: 6, padding: '3px 9px', color: '#fff', background: seoScoreColor(seo.score), fontVariantNumeric: 'tabular-nums' }}>{seo.score}/100</span>
+        {seo.check_name ? <b style={{ fontSize: 13 }}>{seo.check_name}</b> : null}
         <span className="gr-hint">{seo.score >= seo.pass ? `At or above the pass mark (${seo.pass}).` : `The pass mark is ${seo.pass}.`}</span>
       </div>
 

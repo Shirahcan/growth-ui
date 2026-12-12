@@ -119,7 +119,8 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
   const [deleting, setDeleting] = useState<BlogPostSummary | null>(null);
   const [managing, setManaging] = useState(false);
   const [asked, setAsked] = useState<Record<string, BlogPostReach> | undefined>(undefined);
-  const [scores, setScores] = useState<{ scores: Record<string, number>; pass: number | null; settled: boolean }>({ scores: {}, pass: null, settled: false });
+  // `passes`: each post's own pass mark (a template may set its own); `pass` is the product's, for an older service.
+  const [scores, setScores] = useState<{ scores: Record<string, number>; pass: number | null; passes: Record<string, number>; settled: boolean }>({ scores: {}, pass: null, passes: {}, settled: false });
   const reach = given ?? asked;
 
   // The list follows its filters; typing waits a moment so every key is not a request.
@@ -135,11 +136,11 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
           // Each row's search score, the designer's own number; a failure says "Not scored", never a guessed figure.
           if (rows.length > 0) {
             setScores((was) => ({ ...was, settled: false }));
-            request<Envelope<{ scores: Record<string, number>; pass: number }>>('POST', 'blog/posts/scores', { uuids: rows.map((p) => p.uuid) })
+            request<Envelope<{ scores: Record<string, number>; pass: number; passes?: Record<string, number> }>>('POST', 'blog/posts/scores', { uuids: rows.map((p) => p.uuid) })
               .then((body) => {
                 if (!live) return;
                 const got = unwrap(body);
-                setScores({ scores: got.scores ?? {}, pass: typeof got.pass === 'number' ? got.pass : null, settled: true });
+                setScores({ scores: got.scores ?? {}, pass: typeof got.pass === 'number' ? got.pass : null, passes: got.passes ?? {}, settled: true });
               })
               .catch((e) => {
                 if (!live) return;
@@ -276,7 +277,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                       </td>
                       <td>{post.author_name ? post.author_name : <span className="gr-hint">Not named yet</span>}</td>
                       <td>{postTemplate(post)}</td>
-                      <td><Score score={scores.scores[post.uuid]} pass={scores.pass} settled={scores.settled} /></td>
+                      <td><Score score={scores.scores[post.uuid]} pass={scores.passes[post.uuid] ?? scores.pass} settled={scores.settled} /></td>
                       <td><Pill tone={pill.tone}>{pill.label}</Pill></td>
                       <td className="gr-nowrap">
                         {when ? (

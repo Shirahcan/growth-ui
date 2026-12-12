@@ -78,6 +78,13 @@ describe('the post search panel', () => {
     expect(screen.getByText('All passed')).toBeTruthy();
   });
 
+  it('names the template’s own check and its own pass mark when the template sets them', async () => {
+    mount(requestFor({ 'GET blog/posts/p1/document/seo': { data: { ...SEO, check_name: 'Email check', pass: 80 } } }));
+
+    expect(await screen.findByText('Email check')).toBeTruthy();
+    expect(screen.getByText('The pass mark is 80.')).toBeTruthy();
+  });
+
   it('opens where a check is fixed: a part of the design or a field', async () => {
     const onJump = vi.fn();
     mount(requestFor(), { onJump });
