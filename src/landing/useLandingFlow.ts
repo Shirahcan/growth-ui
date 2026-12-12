@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from '../settings/SourceDialog';
@@ -34,6 +34,19 @@ export interface LandingDraft {
   publish: 'now' | 'draft';
   /** A designed page's format, picked in the host's own picker; null lets the assistant decide. */
   template: string | null;
+  /** The page template a new designed page starts from (growth templates mirror D3b); null starts blank. */
+  layoutKey: string | null;
+}
+
+/** A page template a new designed page may start from (growth-service `GET layouts?kind=page`). */
+export interface PageTemplate {
+  key: string;
+  name: string;
+  library?: {
+    description?: string;
+    audience?: string;
+    page?: { headline?: string; intro?: string; question_label?: string; button_label?: string };
+  } | null;
 }
 
 export interface LandingFlow {
@@ -48,6 +61,10 @@ export interface LandingFlow {
   refusal: string | null;
   done: LandingPage | null;
   submit: () => Promise<LandingPage | null>;
+  /** The product's active page templates, for a new page; empty while loading, when editing, or when there are none. */
+  templates: PageTemplate[];
+  /** Start from a template (its words fill the page's) or, with null, from blank. */
+  chooseTemplate: (template: PageTemplate | null) => void;
 }
 
 export interface LandingFlowOptions {
@@ -67,6 +84,7 @@ export const slugTyping = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, 
 const BLANK: LandingDraft = {
   layout: 'form', name: '', slug: '', slugTouched: false, audience: '', headline: '', intro: '', question: '', button: 'Send it to me',
   deliverable: 'none', bookingUrl: '', createsLead: false, hasFile: false, consent: '', tags: '', exposure: '', publish: 'now', template: null,
+  layoutKey: null,
 };
 
 export function draftFrom(page: LandingPage): LandingDraft {
@@ -74,7 +92,7 @@ export function draftFrom(page: LandingPage): LandingDraft {
     layout: page.layout, name: page.name, slug: page.slug, slugTouched: true, audience: page.audience, headline: page.headline,
     intro: page.intro ?? '', question: page.question_label ?? '', button: page.button_label, deliverable: page.deliverable_kind,
     bookingUrl: page.booking_url ?? '', createsLead: page.creates_lead, hasFile: page.has_file, consent: page.consent_label,
-    tags: page.tags.join(', '), exposure: page.search_exposure, publish: 'draft', template: null,
+    tags: page.tags.join(', '), exposure: page.search_exposure, publish: 'draft', template: null, layoutKey: null,
   };
 }
 
@@ -87,6 +105,8 @@ export function inputFrom(d: LandingDraft, editing: boolean): Record<string, unk
     deliverable_kind: d.deliverable, booking_url: d.deliverable === 'booking_link' ? d.bookingUrl.trim() : null, creates_lead: d.createsLead,
     search_exposure: d.exposure || 'search',
     ...(editing ? {} : { layout: d.layout }),
+    // A designed page from a template starts as the template's design (the service fills any blank words from it).
+    ...(!editing && d.layout === 'pml' && d.layoutKey ? { layout_key: d.layoutKey } : {}),
   };
 }
 
@@ -103,6 +123,41 @@ export function useLandingFlow({ page = null, start = {}, uploadFile }: LandingF
   const set = useCallback((patch: Partial<LandingDraft>) => {
     setRefusal(null);
     setDraft((d) => ({ ...d, ...patch }));
+  }, []);
+
+  // A new designed page's templates, once it is chosen to be designed (a fixed form has none). A failed list only hides
+  // the choice: the page can still start blank.
+  const [templates, setTemplates] = useState<PageTemplate[]>([]);
+  const wantsTemplates = !editing && draft.layout === 'pml';
+  useEffect(() => {
+    if (!wantsTemplates) return undefined;
+    let live = true;
+    Promise.resolve()
+      .then(() => request<Envelope<{ layouts: Array<PageTemplate & { status?: string }> }>>('GET', 'layouts?kind=page'))
+      .then((res) => {
+        const layouts = res ? unwrap(res).layouts : [];
+        if (live) setTemplates((Array.isArray(layouts) ? layouts : []).filter((t) => t.status !== 'retired'));
+      })
+      .catch((e) => {
+        if (live) onError(e);
+      });
+
+    return () => {
+      live = false;
+    };
+  }, [wantsTemplates, request, onError]);
+
+  const chooseTemplate = useCallback((template: PageTemplate | null) => {
+    setRefusal(null);
+    const words = template?.library?.page ?? {};
+    setDraft((d) => ({
+      ...d,
+      layoutKey: template?.key ?? null,
+      headline: words.headline ?? d.headline,
+      intro: words.intro ?? d.intro,
+      question: words.question_label ?? d.question,
+      button: words.button_label ?? d.button,
+    }));
   }, []);
 
   const setFile = useCallback((next: File | null) => {
@@ -147,5 +202,5 @@ export function useLandingFlow({ page = null, start = {}, uploadFile }: LandingF
     }
   }, [request, onError, draft, file, savedUuid, editing, uploadFile]);
 
-  return { draft, set, file, setFile, editing, submitting, refusal, done, submit };
+  return { draft, set, file, setFile, editing, submitting, refusal, done, submit, templates, chooseTemplate };
 }

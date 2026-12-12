@@ -39,6 +39,36 @@ describe('the landing page steps', () => {
     expect(screen.getAllByTestId('ids')[1]!.textContent).toBe('kind,basics,content,deliverable,consent,exposure,review');
   });
 
+  it('a designed page may start from a page template: its words fill the page, and the template key is sent', async () => {
+    const request = vi.fn(async (method: string, path: string) => {
+      if (method === 'GET' && path === 'layouts?kind=page') {
+        return { data: { layouts: [
+          { key: 'waitlist', name: 'Waitlist page: Portify', status: 'active', library: { audience: 'Applicants', description: 'One centred page.', page: { headline: 'Join the Portify waitlist', question_label: 'What do you need help with?', button_label: 'Join the Portify waitlist' } } },
+          { key: 'old', name: 'Old page', status: 'retired' },
+        ] } };
+      }
+
+      return saved({ layout: 'pml' } as Partial<LandingPage>);
+    });
+    mount(request, { options: { ...OPTIONS, designerAvailable: true } });
+    act(() => flow.set({ layout: 'pml', name: 'Waitlist', slug: 'waitlist', exposure: 'search' }));
+    await screen.findByText('Waitlist page: Portify');
+    expect(screen.getByTestId('ids').textContent).toBe('kind,template,basics,content,deliverable,consent,exposure,review');
+    expect(screen.queryByText('Old page')).toBeNull();
+    expect(screen.getByText('For applicants. One centred page.')).toBeTruthy();
+
+    fireEvent.click(screen.getByText('Waitlist page: Portify'));
+    expect(flow.draft.layoutKey).toBe('waitlist');
+    expect(flow.draft.headline).toBe('Join the Portify waitlist');
+    expect((screen.getByLabelText("Words on the form's button") as HTMLInputElement).value).toBe('Join the Portify waitlist');
+
+    await act(async () => { await flow.submit(); });
+    expect(request).toHaveBeenCalledWith('POST', 'landing-pages', expect.objectContaining({ layout: 'pml', layout_key: 'waitlist', question_label: 'What do you need help with?' }));
+
+    act(() => flow.chooseTemplate(null));
+    expect(flow.draft.layoutKey).toBeNull();
+  });
+
   it('the address follows the name until typed, and each step says what is missing', () => {
     mount(vi.fn(), { options: OPTIONS });
     fireEvent.change(screen.getByLabelText('Name (only your team sees this)'), { target: { value: 'PR Checklist 2026' } });

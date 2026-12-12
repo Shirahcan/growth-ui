@@ -152,7 +152,7 @@ export { KeywordLinksView } from './landing/KeywordLinksView';
 export type { KeywordLinksViewProps } from './landing/KeywordLinksView';
 export type { LandingPage, KeywordLink } from './landing/types';
 export { useLandingFlow, draftFrom, slugify } from './landing/useLandingFlow';
-export type { LandingDraft, LandingFlow, LandingFlowOptions } from './landing/useLandingFlow';
+export type { LandingDraft, LandingFlow, LandingFlowOptions, PageTemplate } from './landing/useLandingFlow';
 export { landingSteps, landingVerb } from './landing/LandingSteps';
 export type { LandingStep, LandingStepsOptions } from './landing/LandingSteps';
 

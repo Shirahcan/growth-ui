@@ -6,7 +6,7 @@ import { unwrap, type Envelope } from '../plan/types';
 /** One template as the Templates page lists it (growth-service `GET layouts`). */
 export interface TemplateRow {
   key: string;
-  kind: 'post' | 'email';
+  kind: 'post' | 'email' | 'page';
   name: string;
   version: number;
   status: 'active' | 'retired';
@@ -49,7 +49,7 @@ export function categoriesOf(rows: TemplateRow[]): Array<{ name: string; count: 
   return [...counts].map(([name, count]) => ({ name, count }));
 }
 
-export type TemplateFilter = 'all' | 'post' | 'email' | 'retired';
+export type TemplateFilter = 'all' | 'post' | 'email' | 'page' | 'retired';
 
 export interface TemplatesOptions {
   /** The address of a page that draws a blog template as a reader sees it (the host's preview link). */
@@ -86,7 +86,7 @@ export function useTemplates(options: TemplatesOptions = {}) {
   useEffect(() => {
     let live = true;
     const params = new URLSearchParams();
-    if (filter === 'post' || filter === 'email') params.set('kind', filter);
+    if (filter === 'post' || filter === 'email' || filter === 'page') params.set('kind', filter);
     if (filter === 'retired') params.set('status', 'retired');
     if (q.trim() !== '') params.set('q', q.trim());
     const query = params.toString();

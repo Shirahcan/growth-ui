@@ -10,7 +10,7 @@ import { slugify, slugTyping, type LandingDraft, type LandingFlow } from './useL
  * format picker for a designed page, where its landing pages live, and the size limit in its own words.
  */
 export interface LandingStep {
-  id: 'kind' | 'format' | 'basics' | 'content' | 'deliverable' | 'consent' | 'exposure' | 'review';
+  id: 'kind' | 'template' | 'format' | 'basics' | 'content' | 'deliverable' | 'consent' | 'exposure' | 'review';
   title: string;
   validate: () => string | null;
   render: () => ReactNode;
@@ -40,6 +40,8 @@ const SENDS: Record<LandingDraft['deliverable'], string> = { none: 'Nothing', fi
 const EXPOSURE: Record<'search' | 'link_only', string> = { search: 'Search engines and AI assistants', link_only: 'Only people with the link' };
 /** Below this, a page rarely ranks; said gently, never enforced. */
 const SEARCH_WORDS_HINT = 150;
+/** The template choice's "Start blank" (no template key can be empty). */
+const BLANK_START = '';
 const wordCount = (...parts: string[]) => parts.join(' ').trim().split(/\s+/).filter(Boolean).length;
 
 function Lead({ decides, consequence, wayOut }: { decides: string; consequence: string; wayOut?: string }) {
@@ -98,6 +100,33 @@ export function landingSteps(flow: LandingFlow, options: LandingStepsOptions): L
       ),
     },
     {
+      id: 'template',
+      title: 'Where to start',
+      validate: () => null,
+      render: () => (
+        <div className="gr-stack">
+          <Lead
+            decides="Start from a template, or from a blank page?"
+            consequence="A template gives the page its finished design and words, with the sign-up form already in place. You can change every part of it in the designer."
+            wayOut="Start blank to build the page section by section."
+          />
+          <OptionCards<string>
+            label="Where the page starts"
+            value={d.layoutKey ?? BLANK_START}
+            onChange={(key) => flow.chooseTemplate(flow.templates.find((t) => t.key === key) ?? null)}
+            options={[
+              { value: BLANK_START, label: 'Start blank', hint: 'An empty page. Add the sign-up form in the designer before you publish.' },
+              ...flow.templates.map((t) => ({
+                value: t.key,
+                label: t.name,
+                hint: [t.library?.audience ? `For ${t.library.audience.toLowerCase()}.` : '', t.library?.description ?? ''].filter(Boolean).join(' ') || undefined,
+              })),
+            ]}
+          />
+        </div>
+      ),
+    },
+    {
       id: 'format',
       title: 'What kind of page',
       validate: () => null,
@@ -117,7 +146,7 @@ export function landingSteps(flow: LandingFlow, options: LandingStepsOptions): L
     {
       id: 'content',
       title: 'What visitors read',
-      validate: () => (!d.headline.trim() ? 'Write the headline visitors see first.' : d.layout === 'form' && !d.button.trim() ? 'Write the words on the button.' : null),
+      validate: () => (!d.headline.trim() ? 'Write the headline visitors see first.' : !d.button.trim() ? 'Write the words on the button.' : null),
       render: () => (
         <div className="gr-stack">
           <Lead
@@ -143,7 +172,17 @@ export function landingSteps(flow: LandingFlow, options: LandingStepsOptions): L
                 </Field>
               </div>
             </div>
-          ) : null}
+          ) : (
+            // A designed page's sign-up form still asks its question and carries its button: set them here.
+            <div className="gr-grid-2">
+              <Field label="A question for them (optional)">
+                {(id) => <input id={id} className={INPUT} maxLength={200} value={d.question} placeholder="Where are you in the process?" onChange={(e) => flow.set({ question: e.target.value })} />}
+              </Field>
+              <Field label="Words on the form's button">
+                {(id) => <input id={id} className={INPUT} maxLength={60} value={d.button} onChange={(e) => flow.set({ button: e.target.value })} />}
+              </Field>
+            </div>
+          )}
         </div>
       ),
     },
@@ -213,6 +252,7 @@ export function landingSteps(flow: LandingFlow, options: LandingStepsOptions): L
 
   return steps.filter((s) => {
     if (s.id === 'kind') return Boolean(options.designerAvailable) && !flow.editing;
+    if (s.id === 'template') return !flow.editing && d.layout === 'pml' && flow.templates.length > 0;
     if (s.id === 'format') return !flow.editing && d.layout === 'pml' && Boolean(options.formatPicker);
     return true;
   });
@@ -291,7 +331,9 @@ function Review({ flow, options, address }: { flow: LandingFlow; options: Landin
       <p className="gr-row-title">{flow.editing ? 'Check your changes' : 'Check your page'}</p>
       <p className="gr-hint">
         {d.layout === 'pml'
-          ? 'This saves the sign-up details and opens the designer. Add the sign-up form there, then publish the page from the designer.'
+          ? d.layoutKey
+            ? 'This saves the sign-up details and opens the designer on the template, with the sign-up form in place. Check it, then publish the page from the designer.'
+            : 'This saves the sign-up details and opens the designer. Add the sign-up form there, then publish the page from the designer.'
           : flow.editing
             ? options.pageStatus === 'live'
               ? 'Changes to a live page show as soon as you save.'

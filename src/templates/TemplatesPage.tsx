@@ -17,10 +17,13 @@ export interface TemplatesPageProps extends TemplatesOptions {
   onPreview?: (template: TemplateRow) => void;
 }
 
+const KIND_LABEL: Record<TemplateRow['kind'], string> = { post: 'Blog', email: 'Newsletter', page: 'Landing page' };
+
 const FILTERS: Array<{ value: TemplateFilter; label: string }> = [
   { value: 'all', label: 'All' },
   { value: 'post', label: 'Blog' },
   { value: 'email', label: 'Newsletter' },
+  { value: 'page', label: 'Landing page' },
   { value: 'retired', label: 'Retired' },
 ];
 
@@ -128,7 +131,7 @@ export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPage
                   ) : null}
                 </span>
                 <span className="gr-template-meta">
-                  {row.kind === 'email' ? 'Newsletter' : 'Blog'} template, {row.parts} {row.parts === 1 ? 'part' : 'parts'}, version {row.version}
+                  {KIND_LABEL[row.kind] ?? 'Blog'} template, {row.parts} {row.parts === 1 ? 'part' : 'parts'}, version {row.version}
                   {retired ? <> <Pill>Retired</Pill></> : null}
                 </span>
                 {row.source ? <span className="gr-template-meta">Made from &ldquo;{row.source.title}&rdquo;</span> : null}
