@@ -3,7 +3,7 @@ import { useGrowth } from '../GrowthProvider';
 import { Button, Card, Field, INPUT, Loading } from '../ui/primitives';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from './SourceDialog';
-import type { BrandKit, BrandKitColours } from './types';
+import type { BrandKit, BrandKitColours, BrandKitContact } from './types';
 
 /**
  * Settings > Growth > Brand, on growth-service (G2e-2): the one brand record the product's landing pages, posts and
@@ -26,6 +26,16 @@ const COLOUR_FIELDS: Array<{ key: keyof BrandKitColours; label: string }> = [
   // back to the text colour, and "Not set yet" says so.
   { key: 'strong', label: 'Emphasis colour (the decision button)' },
   { key: 'on_strong', label: 'Text on the emphasis colour' },
+];
+
+// The contact details (growth templates mirror B3b): each fills its `{{token}}` in a newsletter.
+const CONTACT_FIELDS: Array<{ key: keyof BrandKitContact; label: string; hint: string }> = [
+  { key: 'city', label: 'City', hint: 'Fills {{city}}, for example Toronto.' },
+  { key: 'phone', label: 'Phone', hint: 'Fills {{phone}}.' },
+  { key: 'review_url', label: 'Google review link (https)', hint: 'Fills {{review_url}}.' },
+  { key: 'maps_url', label: 'Google Maps link (https)', hint: 'Fills {{maps_url}}.' },
+  { key: 'linkedin_url', label: 'LinkedIn page (https)', hint: 'Fills {{linkedin_url}}.' },
+  { key: 'instagram_url', label: 'Instagram page (https)', hint: 'Fills {{instagram_url}}.' },
 ];
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -75,9 +85,9 @@ export function BrandKitView({ senderNote }: BrandKitViewProps) {
       const body: Record<string, unknown> = {};
       if (draft.name !== kit.name) body.name = draft.name ?? '';
       if (draft.logo_url !== kit.logo_url) body.logo_url = draft.logo_url ?? '';
-      for (const part of ['colours', 'fonts', 'legal'] as const) {
+      for (const part of ['colours', 'fonts', 'legal', 'contact'] as const) {
         const changed = Object.fromEntries(
-          Object.entries(draft[part]).filter(([field, value]) => value !== (kit[part] as Record<string, string | null>)[field]).map(([field, value]) => [field, value ?? '']),
+          Object.entries(draft[part] ?? {}).filter(([field, value]) => value !== ((kit[part] ?? {}) as Record<string, string | null>)[field]).map(([field, value]) => [field, value ?? '']),
         );
         if (Object.keys(changed).length > 0) body[part] = changed;
       }
@@ -185,6 +195,28 @@ export function BrandKitView({ senderNote }: BrandKitViewProps) {
           <Field label="Terms address (https)">
             {(id) => <input id={id} className={INPUT} disabled={!canEdit} value={draft.legal.terms_url ?? ''} onChange={(e) => setDraft({ ...draft, legal: { ...draft.legal, terms_url: text(e.target.value) } })} />}
           </Field>
+        </div>
+
+        <div className="gr-stack gr-settings-block">
+          <h3 className="gr-row-title">Contact</h3>
+          <p className="gr-hint">
+            How readers reach you. Templates such as the local update and the founder&apos;s note use these (for example {'{{city}}'} or {'{{review_url}}'}); one left empty stops the send until it is set.
+          </p>
+          <div className="gr-grid-3">
+            {CONTACT_FIELDS.map(({ key, label, hint }) => (
+              <Field key={key} label={label} hint={hint}>
+                {(id) => (
+                  <input
+                    id={id}
+                    className={INPUT}
+                    disabled={!canEdit}
+                    value={draft.contact?.[key] ?? ''}
+                    onChange={(e) => setDraft({ ...draft, contact: { ...draft.contact, [key]: text(e.target.value) } })}
+                  />
+                )}
+              </Field>
+            ))}
+          </div>
         </div>
 
         <div className="gr-stack gr-settings-block">

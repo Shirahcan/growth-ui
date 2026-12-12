@@ -41,6 +41,15 @@ export interface BrandKitColours {
   on_strong: string | null;
 }
 
+export interface BrandKitContact {
+  phone: string | null;
+  city: string | null;
+  linkedin_url: string | null;
+  instagram_url: string | null;
+  review_url: string | null;
+  maps_url: string | null;
+}
+
 /** A product's brand kit on growth-service (G2e): unset is null and listed in `missing`, never defaulted. */
 export interface BrandKit {
   name: string | null;
@@ -48,6 +57,8 @@ export interface BrandKit {
   colours: BrandKitColours;
   fonts: { heading: string | null; body: string | null };
   legal: { privacy_url: string | null; terms_url: string | null };
+  /** How a reader reaches the business: fills a newsletter's {{city}}, {{phone}}, {{review_url}}... tokens. */
+  contact: BrandKitContact;
   /** Shown, never edited here: the product sets it where it sends from. */
   sender: { from_name: string | null; from_address: string | null; reply_to: string | null; mailing_address: string | null };
   missing: string[];

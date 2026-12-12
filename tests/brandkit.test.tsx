@@ -61,6 +61,20 @@ describe('the brand kit', () => {
     expect(screen.getByText(/hard to read together/)).toBeTruthy();
   });
 
+  it('saves a contact detail a template fills, and works against a service that has none yet', async () => {
+    const contact = { phone: null, city: null, linkedin_url: null, instagram_url: null, review_url: null, maps_url: null };
+    const request = vi.fn(async (method: string) => ({ data: { brand: method === 'PUT' ? kit({ contact: { ...contact, city: 'Toronto' } }) : kit({ contact }) } }));
+    mount(request);
+
+    fireEvent.change(await screen.findByLabelText('City'), { target: { value: 'Toronto' } });
+    fireEvent.click(screen.getByText('Save brand kit'));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('PUT', 'settings/brand', { contact: { city: 'Toronto' } }));
+
+    // The fixtures above carry no `contact` (an older service): the form still opens and saves.
+    mount(vi.fn(async () => ({ data: { brand: kit() } })));
+    expect((await screen.findAllByLabelText('Google review link (https)')).length).toBeGreaterThan(0);
+  });
+
   it('flags a colour pair that is hard to read before it is saved', async () => {
     mount(vi.fn(async () => ({ data: { brand: kit() } })));
 
