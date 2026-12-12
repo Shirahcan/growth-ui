@@ -74,6 +74,22 @@ describe('the share panel', () => {
     expect((screen.getByRole('button', { name: 'Copy post text' }) as HTMLButtonElement).disabled).toBe(false);
   });
 
+  it('shows the piece already saved when a draft answers 409 (an earlier press that never came back)', async () => {
+    const saved = piece('linkedin_post', true, 88, { hook: 'Saved hook' });
+    const request = vi.fn()
+      .mockResolvedValueOnce(list(piece('linkedin_post', false)))
+      .mockRejectedValueOnce({ response: { status: 409, data: { message: 'This post already has that version.', errors: { channel: saved } } } });
+    const { onError } = mount(request);
+
+    const draft = await screen.findByRole('button', { name: 'Draft with Porter' });
+    await act(async () => { fireEvent.click(draft); });
+
+    expect(screen.getByText('This post already has that version.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Write it again' })).toBeTruthy();
+    expect(screen.getByText('88/100')).toBeTruthy();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
   it('shows a refusal in plain words, never as an error', async () => {
     const request = vi.fn()
       .mockResolvedValueOnce(list(piece('linkedin_post', false)))

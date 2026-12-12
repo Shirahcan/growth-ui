@@ -112,6 +112,9 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
         put(unwrap(res).channel);
         setMessage(res.message ?? '');
       } catch (e) {
+        // A 409 carries the piece already saved (written by an earlier press whose answer never arrived): show it.
+        const saved = (e as { response?: { status?: number; data?: { errors?: { channel?: ChannelPiece } } } })?.response;
+        if (saved?.status === 409 && saved.data?.errors?.channel) put(saved.data.errors.channel);
         const r = refusalOf(e);
         if (r) setRefusal(r);
         else onError(e);
