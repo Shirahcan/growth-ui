@@ -17,6 +17,11 @@ export interface TemplatesPageProps extends TemplatesOptions {
    * the card's menu): a blog template on the product's public post page, a newsletter template as sent. Absent: no item.
    */
   onPreview?: (template: TemplateRow) => void;
+  /**
+   * Show the LinkedIn, Google Business and Medium templates (mirror F3; the host's gate). Default true; false hides
+   * their filter and their cards, so a product that has not switched sharing on sees only its blog, newsletter and pages.
+   */
+  channels?: boolean;
 }
 
 const KIND_LABEL: Record<TemplateRow['kind'], string> = { post: 'Blog', email: 'Newsletter', page: 'Landing page', ...CHANNEL_LABELS };
@@ -37,9 +42,10 @@ const FILTERS: Array<{ value: TemplateFilter; label: string }> = [
  * so the shelf of templates is a shelf of real pages. Its menu: Edit, Preview (the host's), Duplicate, Copy key, then
  * Retire (asked first); a retired one offers Restore. Making a new template is the host's "New template" action (D2).
  */
-export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPageProps) {
+export function TemplatesPage({ onEdit, onPreview, framePreview, channels = true }: TemplatesPageProps) {
   const { notify, onError, canEdit } = useGrowth();
-  const t = useTemplates({ framePreview });
+  const t = useTemplates({ framePreview, channels });
+  const filters = channels ? FILTERS : FILTERS.filter((f) => f.value !== 'channels');
   const [copying, setCopying] = useState<TemplateRow | null>(null);
   const [copyName, setCopyName] = useState('');
   const [retiring, setRetiring] = useState<TemplateRow | null>(null);
@@ -85,7 +91,7 @@ export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPage
           {(id) => <input id={id} type="search" className={INPUT} value={t.q} onChange={(e) => t.setQ(e.target.value)} placeholder="A word in the name" />}
         </Field>
       </div>
-      <ChoiceGroup<TemplateFilter> label="Which templates" value={t.filter} options={FILTERS} onChange={t.setFilter} />
+      <ChoiceGroup<TemplateFilter> label="Which templates" value={t.filter} options={filters} onChange={t.setFilter} />
       {categories.length > 0 ? (
         <ChoiceGroup<string>
           label="Category"

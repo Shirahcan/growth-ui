@@ -66,6 +66,20 @@ describe('the Templates page', () => {
     expect(screen.getByText('LinkedIn: CRS change')).toBeTruthy();
   });
 
+  it('leaves the channel templates out, filter and cards, while the host has sharing off', async () => {
+    const linkedin = { key: 'crs-change', kind: 'linkedin_post', name: 'LinkedIn: CRS change', version: 1, status: 'active', parts: 0, source: null };
+    const request = vi.fn(async (_m: string, path: string) => (path === 'layouts' ? { data: { layouts: [rows[0], linkedin] } } : { data: { preview: {} } }));
+    render(
+      <GrowthProvider product="portify" request={request as never} hrefFor={(() => '#') as never} onError={vi.fn()} onNotice={vi.fn()} words={{ audiences: {}, product: 'Portify' }}>
+        <TemplatesPage onEdit={vi.fn()} framePreview={vi.fn(async () => null)} channels={false} />
+      </GrowthProvider>,
+    );
+
+    expect(await screen.findByText('Classic')).toBeTruthy();
+    expect(screen.queryByText('LinkedIn: CRS change')).toBeNull();
+    expect(screen.queryByRole('radio', { name: 'Social and Medium' })).toBeNull();
+  });
+
   it('filters to retired templates and asks the service for them', async () => {
     const request = vi.fn(async (_m: string, path: string) => (path.startsWith('layouts?') || path === 'layouts' ? { data: { layouts: [] } } : { data: { preview: {} } }));
     mount(request);

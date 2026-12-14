@@ -56,6 +56,8 @@ export type TemplateFilter = 'all' | 'post' | 'email' | 'page' | 'channels' | 'r
 export interface TemplatesOptions {
   /** The address of a page that draws a blog template as a reader sees it (the host's preview link). */
   framePreview?: (key: string) => Promise<string | null>;
+  /** False: the channel templates (LinkedIn, Google Business, Medium) are left out of the list. Default true. */
+  channels?: boolean;
 }
 
 /**
@@ -65,7 +67,7 @@ export interface TemplatesOptions {
  */
 export function useTemplates(options: TemplatesOptions = {}) {
   const { request, onError } = useGrowth();
-  const { framePreview } = options;
+  const { framePreview, channels = true } = options;
   const [filter, setFilter] = useState<TemplateFilter>('all');
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<TemplateRow[] | null>(null);
@@ -97,7 +99,7 @@ export function useTemplates(options: TemplatesOptions = {}) {
         if (!live) return;
         const layouts = unwrap(res).layouts;
         // The service filters one kind at a time; the channel kinds are shown together, so they are picked out here.
-        setRows(filter === 'channels' ? layouts.filter((l) => isChannelKind(l.kind)) : layouts);
+        setRows(filter === 'channels' ? layouts.filter((l) => isChannelKind(l.kind)) : channels ? layouts : layouts.filter((l) => !isChannelKind(l.kind)));
         setFailed(null);
       })
       .catch((e) => {
@@ -109,7 +111,7 @@ export function useTemplates(options: TemplatesOptions = {}) {
     return () => {
       live = false;
     };
-  }, [request, onError, filter, q, reloadKey]);
+  }, [request, onError, filter, q, reloadKey, channels]);
 
   // Each template's thumbnail, once: a blog template as its reader page, a landing page template as the page a visitor
   // gets (the product's frame for both), a newsletter as the email an inbox shows.
