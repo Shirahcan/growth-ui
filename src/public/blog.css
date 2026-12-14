@@ -279,6 +279,23 @@
 .gr-landing-submit:hover:not(:disabled) { filter: brightness(0.93); }
 .gr-landing-submit:focus-visible { box-shadow: 0 0 0 2px var(--gr-accent, #4361ee); }
 .gr-landing-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+/* The outlined look (growth templates mirror F2c): the reference waitlist page's fields and button, to the pixel. Each
+   label sits inside its field as the placeholder; the visible label is kept for screen readers only. */
+.gr-landing-form--outlined { gap: 12px; }
+.gr-landing-form--outlined .gr-landing-label {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.gr-landing-form--outlined .gr-landing-input {
+  height: 56px; padding: 0 16px; border: 1px solid var(--gr-field-border, #3D7ABF); border-radius: 0; background: transparent;
+  text-align: center; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 17px; color: #111; resize: none;
+}
+.gr-landing-form--outlined textarea.gr-landing-input { padding-top: 16px; padding-bottom: 16px; line-height: 22px; }
+.gr-landing-form--outlined .gr-landing-input::placeholder { color: #111; opacity: 1; }
+.gr-landing-form--outlined .gr-landing-input:focus { border-color: var(--gr-accent, #4361ee); box-shadow: inset 0 0 0 1px var(--gr-accent, #4361ee); }
+.gr-landing-form--outlined .gr-landing-submit {
+  height: 58px; margin-top: 12px; padding: 0 10px; border-radius: 0; font-weight: 400; letter-spacing: -0.01em; font-size: 21px;
+  font-family: var(--template-font-display-serif, 'Playfair Display'), Didot, Georgia, serif;
+}
 .gr-landing-done { margin-top: 2rem; padding: 1.25rem; border: 1px solid #d1fae5; border-radius: 1rem; background: rgb(236 253 245 / 0.7); }
 .gr-landing-done-title { font-weight: 600; color: var(--gr-ink, #0f172a); }
 .gr-landing-done-body { margin-top: 0.25rem; font-size: 0.875rem; color: var(--gr-ink-soft, #475569); }

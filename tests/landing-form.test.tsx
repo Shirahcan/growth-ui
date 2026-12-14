@@ -37,4 +37,18 @@ describe('Landing page (G8b)', () => {
     fireEvent.click(send);
     await waitFor(() => expect(screen.getByRole('alert').textContent).toBe('That email cannot receive mail.'));
   });
+
+  it('the outlined look shows each label inside its field and keeps it for screen readers (mirror F2c)', () => {
+    const { container } = render(<LandingForm look="outlined" questionLabel="What do you need help with?" buttonLabel="Join" consentLabel="ok" submit={vi.fn()} />);
+
+    expect(container.querySelector('form')!.className).toContain('gr-landing-form--outlined');
+    expect(screen.getByLabelText('Full name').getAttribute('placeholder')).toBe('Full name');
+    expect(screen.getByLabelText('What do you need help with?').getAttribute('placeholder')).toBe('What do you need help with?');
+    expect(screen.getByLabelText('What do you need help with?').getAttribute('rows')).toBe('1');
+  });
+
+  it('the default look keeps visible labels and no placeholders', () => {
+    render(<LandingForm questionLabel={null} buttonLabel="Join" consentLabel="ok" submit={vi.fn()} />);
+    expect(screen.getByLabelText('Email').getAttribute('placeholder')).toBeNull();
+  });
 });

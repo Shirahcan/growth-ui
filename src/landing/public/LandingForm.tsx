@@ -51,6 +51,12 @@ export interface LandingFormProps {
   /** The admin's preview: the real form, which sends nothing. */
   preview?: boolean;
   words?: Partial<LandingFormWords>;
+  /**
+   * How the fields are drawn (growth templates mirror F2c). `outlined` is the reference waitlist page's: tall square
+   * fields with a thin outline and their label shown inside them, centred, over a tall square button in the template's
+   * display serif. The labels stay in the form for screen readers. The outline colour is `--gr-field-border`.
+   */
+  look?: 'default' | 'outlined';
 }
 
 /** What was in the form when it unmounted. Module scope: it has to outlive the component. */
@@ -66,8 +72,11 @@ const plainReason = (error: unknown): string | null => (error instanceof Error ?
  * phone, where the form is usable before the page settles; a host that remounts its tree once it is ready would lose
  * what was typed and the cursor. The fields are copied out as the form unmounts and put back as it mounts.
  */
-export function LandingForm({ questionLabel, buttonLabel, consentLabel, submit, onAfterSend, humanCheck, reasonFor = plainReason, preview = false, words }: LandingFormProps): React.JSX.Element {
+export function LandingForm({ questionLabel, buttonLabel, consentLabel, submit, onAfterSend, humanCheck, reasonFor = plainReason, preview = false, words, look = 'default' }: LandingFormProps): React.JSX.Element {
   const w = { ...DEFAULT_LANDING_FORM_WORDS, ...(words ?? {}) };
+  const outlined = look === 'outlined';
+  // Outlined fields show their label inside them, so it is also the placeholder.
+  const hint = (label: string): string | undefined => (outlined ? label : undefined);
   const needsToken = Boolean(humanCheck) && !preview;
   const [token, setToken] = useState('');
   const [busy, setBusy] = useState(false);
@@ -141,19 +150,19 @@ export function LandingForm({ questionLabel, buttonLabel, consentLabel, submit, 
   }
 
   return (
-    <form ref={formRef} id="sign-up" onSubmit={onSubmit} className="gr-landing-form" data-page-signup>
+    <form ref={formRef} id="sign-up" onSubmit={onSubmit} className={outlined ? 'gr-landing-form gr-landing-form--outlined' : 'gr-landing-form'} data-page-signup>
       <div className="gr-landing-field">
         <label htmlFor="go-name" className="gr-landing-label">{w.name}</label>
-        <input id="go-name" name="full_name" required autoComplete="name" className="gr-landing-input" />
+        <input id="go-name" name="full_name" required autoComplete="name" placeholder={hint(w.name)} className="gr-landing-input" />
       </div>
       <div className="gr-landing-field">
         <label htmlFor="go-email" className="gr-landing-label">{w.email}</label>
-        <input id="go-email" name="email" type="email" required autoComplete="email" className="gr-landing-input" />
+        <input id="go-email" name="email" type="email" required autoComplete="email" placeholder={hint(w.email)} className="gr-landing-input" />
       </div>
       {questionLabel ? (
         <div className="gr-landing-field">
           <label htmlFor="go-answer" className="gr-landing-label">{questionLabel}</label>
-          <textarea id="go-answer" name="answer" rows={3} className="gr-landing-input" />
+          <textarea id="go-answer" name="answer" rows={outlined ? 1 : 3} placeholder={hint(questionLabel)} className="gr-landing-input" />
         </div>
       ) : null}
       <label className="gr-landing-consent">
