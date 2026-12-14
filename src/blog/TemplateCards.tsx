@@ -136,7 +136,7 @@ export function TemplateThumb({ name, preview }: { name: string; preview: Templa
  * that may not run anything. Framing the page itself ran the whole app in every card, and a frame forbidden to run it
  * logged a blocked script for each of its scripts (45 on one card, Loop 1 2026-11-20).
  */
-function ReaderPage({ src, title, full = false }: { src: string; title: string; /** The whole page, scrolling in its frame (the preview dialog). */ full?: boolean }) {
+function ReaderPage({ src, title, full = false }: { src: string; title: string; /** The whole page, scrolling in its frame (the preview dialog), at desktop or phone width. */ full?: false | 'desktop' | 'mobile' }) {
   const [html, setHtml] = useState<string | null>(null);
 
   useEffect(() => {
@@ -156,7 +156,7 @@ function ReaderPage({ src, title, full = false }: { src: string; title: string; 
   if (html === null) return <span className="gr-template-loading">Drawing the preview…</span>;
 
   return full ? (
-    <iframe title={title} srcDoc={html} sandbox="allow-same-origin" className="gr-template-full-frame" style={{ colorScheme: 'light' }} />
+    <iframe title={title} srcDoc={html} sandbox="allow-same-origin" className={`gr-template-full-frame${full === 'mobile' ? ' gr-template-full-frame-mobile' : ''}`} style={{ colorScheme: 'light' }} />
   ) : (
     <iframe title={title} srcDoc={html} sandbox="allow-same-origin" tabIndex={-1} className="gr-template-frame" style={{ width: FRAME_WIDTH, height: FRAME_HEIGHT, border: 0, colorScheme: 'light' }} />
   );
@@ -171,26 +171,30 @@ export function TemplateFullPreview({ name, preview }: { name: string; preview: 
   const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop');
 
   if (preview === undefined) return <span className="gr-hint">Drawing the preview…</span>;
-  if (preview?.channel && isChannelKind(preview.channel.kind)) {
-    return (
-      <div className="gr-stack">
-        <div role="group" aria-label="Preview width" style={{ display: 'flex', gap: 6 }}>
-          {(['desktop', 'mobile'] as const).map((w) => (
-            <button key={w} type="button" aria-pressed={width === w} className={`gr-button ${width === w ? 'gr-button-primary' : 'gr-button-quiet'}`} onClick={() => setWidth(w)} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
-              {w === 'desktop' ? 'Desktop' : 'Mobile'}
-            </button>
-          ))}
-        </div>
-        <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} width={width} />
-      </div>
-    );
-  }
-  if (preview?.frame) return <ReaderPage src={preview.frame} title={`${name} preview`} full />;
-  if (preview?.html) {
-    return <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} className="gr-template-full-frame" style={{ colorScheme: 'light' }} />;
-  }
 
-  return <p className="gr-hint">This template could not be drawn. Open it to see its parts.</p>;
+  // Desktop and Mobile for every kind, as the reference's preview offers them; Mobile narrows the frame to a phone.
+  const toggle = (
+    <div role="group" aria-label="Preview width" style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+      {(['desktop', 'mobile'] as const).map((w) => (
+        <button key={w} type="button" aria-pressed={width === w} className={`gr-button ${width === w ? 'gr-button-primary' : 'gr-button-quiet'}`} onClick={() => setWidth(w)} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
+          {w === 'desktop' ? 'Desktop' : 'Mobile'}
+        </button>
+      ))}
+    </div>
+  );
+  const frameClass = `gr-template-full-frame${width === 'mobile' ? ' gr-template-full-frame-mobile' : ''}`;
+  let body: ReactNode;
+  if (preview?.channel && isChannelKind(preview.channel.kind)) body = <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} width={width} />;
+  else if (preview?.frame) body = <ReaderPage src={preview.frame} title={`${name} preview`} full={width} />;
+  else if (preview?.html) body = <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} className={frameClass} style={{ colorScheme: 'light' }} />;
+  else return <p className="gr-hint">This template could not be drawn. Open it to see its parts.</p>;
+
+  return (
+    <div className="gr-stack">
+      {toggle}
+      {body}
+    </div>
+  );
 }
 
 /** A page with nothing that runs, and its addresses read from where it came from. */
@@ -239,10 +243,11 @@ export function inTheLightScheme(html: string): string {
 
 /** A page drawn at `width` and scaled to the card's width; a picture, never something to press. */
 /** A channel frame is narrower than a page: a LinkedIn or Google card at its own desktop width, with its grey around it. */
-const CHANNEL_WIDTHS: Record<ChannelKind, number> = { linkedin_post: 591, linkedin_article: 591, google_post: 456, medium: 720 };
+/** The reference gallery's thumbnail widths, exactly (its `ph`: Google Business 460, every other channel 760). */
+const CHANNEL_WIDTHS: Record<ChannelKind, number> = { linkedin_post: 760, linkedin_article: 760, google_post: 460, medium: 760 };
 
-/** An email is 600px wide; a little of its own backdrop shows either side, as in an inbox. */
-const EMAIL_WIDTH = 632;
+/** An email is drawn at its own 600px, as the reference gallery draws it, so it fills the card. */
+const EMAIL_WIDTH = 600;
 
 /** A channel template's card (mirror F3): its finished piece in the channel's own frame, named as the product. */
 function ChannelThumb({ kind, fields, width = 'desktop' }: { kind: ChannelKind; fields: Record<string, unknown>; width?: 'desktop' | 'mobile' }) {
