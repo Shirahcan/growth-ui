@@ -20,6 +20,8 @@ export interface PostTemplate {
 export interface TemplatePreview {
   nodes: unknown[];
   tree: unknown[] | null;
+  /** A CHANNEL template (growth templates mirror F3): its finished piece, drawn in the channel's own frame. */
+  channel?: { kind: string; fields: Record<string, unknown> } | null;
   /**
    * An EMAIL template's starter drawn as the email itself (blog on growth-service N1e): the card shows it in a
    * sandboxed frame, so no host renderer is needed. Absent for posts.

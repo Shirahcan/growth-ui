@@ -1,5 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { PostTemplate, TemplatePreview } from './useCreatePostFlow';
+import { useGrowth } from '../GrowthProvider';
+import { CHANNEL_FRAMES } from './share/channelFrames';
+import { isChannelKind, type ChannelKind } from './share/ShareFrames';
 
 /**
  * The template picker as preview cards (owner 2026-11-17: "The template selection step should use preview cards (similar
@@ -106,8 +109,10 @@ export function TemplateCards({ templates, previews, value, onChange, renderPrev
  */
 export function TemplateThumb({ name, preview }: { name: string; preview: TemplatePreview | null | undefined }) {
   return (
-    <ScaledPage width={preview?.frame ? FRAME_WIDTH : PAGE_WIDTH}>
-      {preview?.frame ? (
+    <ScaledPage width={preview?.frame ? FRAME_WIDTH : preview?.channel ? CHANNEL_WIDTH : PAGE_WIDTH}>
+      {preview?.channel && isChannelKind(preview.channel.kind) ? (
+        <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} />
+      ) : preview?.frame ? (
         <ReaderPage src={preview.frame} title={`${name} preview`} />
       ) : preview?.html ? (
         <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} tabIndex={-1} className="gr-template-frame" style={{ width: PAGE_WIDTH, height: 1400, border: 0, colorScheme: 'light' }} />
@@ -193,6 +198,17 @@ export function inTheLightScheme(html: string): string {
 }
 
 /** A page drawn at `width` and scaled to the card's width; a picture, never something to press. */
+/** A channel frame is narrower than a page: a LinkedIn or Google card at its own desktop width, with its grey around it. */
+const CHANNEL_WIDTH = 760;
+
+/** A channel template's card (mirror F3): its finished piece in the channel's own frame, named as the product. */
+function ChannelThumb({ kind, fields }: { kind: ChannelKind; fields: Record<string, unknown> }) {
+  const { words } = useGrowth();
+  const Frame = CHANNEL_FRAMES[kind];
+
+  return <Frame fields={fields} brand={{ name: words.product }} width="desktop" />;
+}
+
 function ScaledPage({ children, width = PAGE_WIDTH }: { children: ReactNode; width?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.25);

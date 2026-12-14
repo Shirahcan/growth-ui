@@ -46,6 +46,26 @@ describe('the Templates page', () => {
     await waitFor(() => expect(asked(request, 'GET', 'layouts/portify-weekly/reader-preview')).toBe(true));
   });
 
+  it('draws a LinkedIn template in the LinkedIn frame and lists it under Social and Medium (mirror F3)', async () => {
+    const linkedin = { key: 'crs-change', kind: 'linkedin_post', name: 'LinkedIn: CRS change', version: 1, status: 'active', parts: 0, source: null };
+    const request = vi.fn(async (_m: string, path: string) => {
+      if (path === 'layouts') return { data: { layouts: [rows[0], linkedin] } };
+      if (path === 'layouts/crs-change/reader-preview') {
+        return { data: { preview: { kind: 'linkedin_post', channel: { hook: 'If you checked your Express Entry score in October, it may not be your score today.', hashtags: '#ExpressEntry #CRS #CanadaImmigration' } } } };
+      }
+
+      return { data: { preview: {} } };
+    });
+    mount(request);
+
+    expect(await screen.findByText('LinkedIn post template, version 1')).toBeTruthy();
+    expect(await screen.findByText(/it may not be your score today/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Social and Medium' }));
+    await waitFor(() => expect(screen.queryByText('Classic')).toBeNull());
+    expect(screen.getByText('LinkedIn: CRS change')).toBeTruthy();
+  });
+
   it('filters to retired templates and asks the service for them', async () => {
     const request = vi.fn(async (_m: string, path: string) => (path.startsWith('layouts?') || path === 'layouts' ? { data: { layouts: [] } } : { data: { preview: {} } }));
     mount(request);

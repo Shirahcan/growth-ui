@@ -2,11 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import type { TemplatePreview } from '../blog/useCreatePostFlow';
 import { unwrap, type Envelope } from '../plan/types';
+import { isChannelKind, type ChannelKind } from '../blog/share/ShareFrames';
 
 /** One template as the Templates page lists it (growth-service `GET layouts`). */
 export interface TemplateRow {
   key: string;
-  kind: 'post' | 'email' | 'page';
+  kind: 'post' | 'email' | 'page' | ChannelKind;
   name: string;
   version: number;
   status: 'active' | 'retired';
@@ -49,7 +50,8 @@ export function categoriesOf(rows: TemplateRow[]): Array<{ name: string; count: 
   return [...counts].map(([name, count]) => ({ name, count }));
 }
 
-export type TemplateFilter = 'all' | 'post' | 'email' | 'page' | 'retired';
+/** `channels`: the LinkedIn, Google Business and Medium templates together (mirror F3). */
+export type TemplateFilter = 'all' | 'post' | 'email' | 'page' | 'channels' | 'retired';
 
 export interface TemplatesOptions {
   /** The address of a page that draws a blog template as a reader sees it (the host's preview link). */
@@ -93,7 +95,9 @@ export function useTemplates(options: TemplatesOptions = {}) {
     request<Envelope<{ layouts: TemplateRow[] }>>('GET', `layouts${query ? `?${query}` : ''}`)
       .then((res) => {
         if (!live) return;
-        setRows(unwrap(res).layouts);
+        const layouts = unwrap(res).layouts;
+        // The service filters one kind at a time; the channel kinds are shown together, so they are picked out here.
+        setRows(filter === 'channels' ? layouts.filter((l) => isChannelKind(l.kind)) : layouts);
         setFailed(null);
       })
       .catch((e) => {
@@ -121,8 +125,11 @@ export function useTemplates(options: TemplatesOptions = {}) {
       if ((t.kind === 'post' || t.kind === 'page') && framePreview) {
         framePreview(t.key).then((frame) => done(frame ? { nodes: [], tree: null, frame } : null)).catch(() => done(null));
       } else {
-        request<Envelope<{ preview: { kind: string; html?: string } }>>('GET', `layouts/${encodeURIComponent(t.key)}/reader-preview`)
-          .then((res) => done({ nodes: [], tree: null, html: unwrap(res).preview?.html ?? null }))
+        request<Envelope<{ preview: { kind: string; html?: string; channel?: Record<string, unknown> } }>>('GET', `layouts/${encodeURIComponent(t.key)}/reader-preview`)
+          .then((res) => {
+            const p = unwrap(res).preview;
+            done(p?.channel && isChannelKind(p.kind) ? { nodes: [], tree: null, channel: { kind: p.kind, fields: p.channel } } : { nodes: [], tree: null, html: p?.html ?? null });
+          })
           .catch(() => done(null));
       }
     });

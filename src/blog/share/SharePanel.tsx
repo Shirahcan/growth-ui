@@ -6,7 +6,8 @@ import { seoScoreColor, type SeoJump } from '../PostSeoPanel';
 import { SeoChecksList } from '../seo/SeoChecksList';
 import { googleText, linkedinArticleCopy, linkedinPostText, mediumCopy, str, type RichCopy } from './compose';
 import { FIELD_DEFS, ShareFields, fieldId } from './ShareFields';
-import { GoogleUpdateFrame, LinkedInArticleFrame, LinkedInPostFrame, MediumStoryFrame, type FrameBrand, type FrameWidth } from './ShareFrames';
+import { CHANNEL_FRAMES } from './channelFrames';
+import { type FrameBrand, type FrameWidth } from './ShareFrames';
 import { CHANNELS, useChannels, type Channel, type ChannelPiece } from './useChannels';
 
 /** The reference studio's POSTDEST: where each piece goes, and the button that opens it. */
@@ -17,7 +18,7 @@ const DEST: Record<Channel, { tab: string; title: string; url: string; open: str
   medium: { tab: 'Medium', title: 'Publish on Medium', url: 'https://medium.com/new-story', open: 'Open Medium', copy: 'Copy article', paste: 'Copy article copies formatted text with headings. Paste it into the editor, upload the cover image, and set the canonical link to the post.' },
 };
 
-const FRAMES = { linkedin_post: LinkedInPostFrame, linkedin_article: LinkedInArticleFrame, google_post: GoogleUpdateFrame, medium: MediumStoryFrame } as const;
+const FRAMES = CHANNEL_FRAMES;
 
 function clipboardOf(channel: Channel, f: Record<string, unknown>): RichCopy | string {
   if (channel === 'linkedin_post') return linkedinPostText(f);

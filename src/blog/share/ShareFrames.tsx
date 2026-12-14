@@ -26,6 +26,15 @@ export interface FrameProps {
 const MOBILE = 375;
 const ACCENT = '#625FFB';
 
+/** Each channel's frame, by its kind (pml-kit `ChannelChecks` / `LayoutDefinition::CHANNEL_KINDS`). Defined after the frames below. */
+export type ChannelKind = 'linkedin_post' | 'linkedin_article' | 'google_post' | 'medium';
+
+export const CHANNEL_KINDS: readonly ChannelKind[] = ['linkedin_post', 'linkedin_article', 'google_post', 'medium'];
+
+export function isChannelKind(kind: string): kind is ChannelKind {
+  return (CHANNEL_KINDS as readonly string[]).includes(kind);
+}
+
 function Shell({ bg, width, max, children }: { bg: string; width: FrameWidth; max: number; children: ReactNode }) {
   return (
     <div style={{ background: bg, padding: 18 }} data-width={width}>
