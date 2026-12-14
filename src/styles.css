@@ -518,6 +518,11 @@ a.gr-button { text-decoration: none; }
   pointer-events: none;
 }
 .gr-template-page-inner { transform-origin: top left; pointer-events: none; padding: 48px 56px; color: #0f172a; }
+.gr-template-page-bare { padding: 0; }
+/* The full preview (owner 2026-12-14): the page or email scrolls inside its own frame, so the dialog stays bounded. */
+.gr-template-full-frame { display: block; width: 100%; height: min(70vh, 56rem); border: 1px solid var(--gr-border, #e2e8f0); border-radius: 0.75rem; background: #fff; }
+.gr-dialog-xl { max-width: min(72rem, 100%); }
+.gr-template-shelf-card > .gr-row-button { cursor: pointer; }
 .gr-template-loading { display: block; padding-top: 40%; text-align: center; font-size: 40px; color: var(--gr-ink-muted, #64748b); }
 .gr-template-name { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0 0.25rem; font-size: 0.875rem; font-weight: 600; color: var(--gr-ink, #0f172a); }
 .gr-template-check {

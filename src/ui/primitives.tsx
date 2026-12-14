@@ -182,7 +182,7 @@ export function Kebab({ label, items }: { label: string; items: KebabItem[] }) {
  * directive: max-height 90vh, flex column, body `flex: 1; min-height: 0; overflow-y: auto`), so the
  * action buttons are reachable on a short screen.
  */
-export function Dialog({ title, description, onClose, children, footer, wide }: { title: string; description?: string; onClose: () => void; children: ReactNode; footer: ReactNode; wide?: boolean }) {
+export function Dialog({ title, description, onClose, children, footer, wide }: { title: string; description?: string; onClose: () => void; children: ReactNode; footer: ReactNode; /** `xl`: a full preview (a template drawn whole). */ wide?: boolean | 'xl' }) {
   useEffect(() => {
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && onClose();
     document.addEventListener('keydown', esc);
@@ -192,7 +192,7 @@ export function Dialog({ title, description, onClose, children, footer, wide }: 
   return (
     <GrowthPortal>
       <div className="gr-scrim" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-        <div role="dialog" aria-modal="true" aria-label={title} className={`gr-dialog${wide ? ' gr-dialog-wide' : ''}`}>
+        <div role="dialog" aria-modal="true" aria-label={title} className={`gr-dialog${wide === 'xl' ? ' gr-dialog-wide gr-dialog-xl' : wide ? ' gr-dialog-wide' : ''}`}>
           <div className="gr-dialog-head">
             <div className="gr-dialog-title">{title}</div>
             {description ? <p className="gr-hint">{description}</p> : null}

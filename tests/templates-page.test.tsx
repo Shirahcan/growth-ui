@@ -151,12 +151,44 @@ describe('the Templates page', () => {
     expect(screen.queryByRole('radiogroup', { name: 'Category' })).toBeNull();
   });
 
-  it('opens a template in the designer from its picture or its menu', async () => {
+  it('opens a card in a full preview, with Edit there (owner 2026-12-14)', async () => {
     const request = vi.fn(async (_m: string, path: string) => (path === 'layouts' ? { data: { layouts: [rows[0]] } } : { data: { preview: {} } }));
     const { onEdit } = mount(request);
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit Classic' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview Classic' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Classic' });
+    expect(within(dialog).getByText(/Blog template, version 2/)).toBeTruthy();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Edit' }));
 
     expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ key: 'full-guide' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('starts a newsletter from a template in the preview, and offers no start for a channel template', async () => {
+    const linkedin = { key: 'crs-change', kind: 'linkedin_post', name: 'LinkedIn: CRS change', version: 1, status: 'active', parts: 0, source: null };
+    const request = vi.fn(async (_m: string, path: string) => {
+      if (path === 'layouts') return { data: { layouts: [rows[1], linkedin] } };
+      if (path === 'layouts/portify-weekly/reader-preview') return { data: { preview: { kind: 'email', html: '<html><body>Sample issue</body></html>' } } };
+
+      return { data: { preview: { kind: 'linkedin_post', channel: { hook: 'Draws are back.' } } } };
+    });
+    const onUse = vi.fn();
+    render(
+      <GrowthProvider product="portify" request={request as never} hrefFor={(() => '#') as never} onError={vi.fn()} onNotice={vi.fn()} words={{ audiences: {}, product: 'Portify' }}>
+        <TemplatesPage onEdit={vi.fn()} framePreview={vi.fn(async () => null)} onUse={onUse} />
+      </GrowthProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview Portify Weekly' }));
+    let dialog = await screen.findByRole('dialog', { name: 'Portify Weekly' });
+    await waitFor(() => expect(within(dialog).getByTitle('Portify Weekly preview')).toBeTruthy());
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Start a newsletter with it' }));
+    expect(onUse).toHaveBeenCalledWith(expect.objectContaining({ key: 'portify-weekly' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Preview LinkedIn: CRS change' }));
+    dialog = await screen.findByRole('dialog', { name: 'LinkedIn: CRS change' });
+    expect(within(dialog).queryByRole('button', { name: /with it/ })).toBeNull();
+    expect(within(dialog).getByRole('button', { name: 'Mobile' })).toBeTruthy();
   });
 });

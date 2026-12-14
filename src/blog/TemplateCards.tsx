@@ -109,13 +109,18 @@ export function TemplateCards({ templates, previews, value, onChange, renderPrev
  */
 export function TemplateThumb({ name, preview }: { name: string; preview: TemplatePreview | null | undefined }) {
   return (
-    <ScaledPage width={preview?.frame ? FRAME_WIDTH : preview?.channel ? CHANNEL_WIDTH : PAGE_WIDTH}>
+    // A drawn page, email or channel piece fills the card edge to edge at its OWN width (owner 2026-12-14: "why aren't
+    // the thumbnails filling each column/card?"): an email drawn at 960px sat as a strip in a grey margin.
+    <ScaledPage
+      width={preview?.frame ? FRAME_WIDTH : preview?.channel && isChannelKind(preview.channel.kind) ? CHANNEL_WIDTHS[preview.channel.kind] : preview?.html ? EMAIL_WIDTH : PAGE_WIDTH}
+      bare={Boolean(preview?.frame || preview?.channel || preview?.html)}
+    >
       {preview?.channel && isChannelKind(preview.channel.kind) ? (
         <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} />
       ) : preview?.frame ? (
         <ReaderPage src={preview.frame} title={`${name} preview`} />
       ) : preview?.html ? (
-        <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} tabIndex={-1} className="gr-template-frame" style={{ width: PAGE_WIDTH, height: 1400, border: 0, colorScheme: 'light' }} />
+        <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} tabIndex={-1} className="gr-template-frame" style={{ width: EMAIL_WIDTH, height: 1400, border: 0, colorScheme: 'light' }} />
       ) : preview === undefined ? (
         <span className="gr-template-loading">Drawing the preview…</span>
       ) : (
@@ -131,7 +136,7 @@ export function TemplateThumb({ name, preview }: { name: string; preview: Templa
  * that may not run anything. Framing the page itself ran the whole app in every card, and a frame forbidden to run it
  * logged a blocked script for each of its scripts (45 on one card, Loop 1 2026-11-20).
  */
-function ReaderPage({ src, title }: { src: string; title: string }) {
+function ReaderPage({ src, title, full = false }: { src: string; title: string; /** The whole page, scrolling in its frame (the preview dialog). */ full?: boolean }) {
   const [html, setHtml] = useState<string | null>(null);
 
   useEffect(() => {
@@ -150,7 +155,42 @@ function ReaderPage({ src, title }: { src: string; title: string }) {
 
   if (html === null) return <span className="gr-template-loading">Drawing the preview…</span>;
 
-  return <iframe title={title} srcDoc={html} sandbox="allow-same-origin" tabIndex={-1} className="gr-template-frame" style={{ width: FRAME_WIDTH, height: FRAME_HEIGHT, border: 0, colorScheme: 'light' }} />;
+  return full ? (
+    <iframe title={title} srcDoc={html} sandbox="allow-same-origin" className="gr-template-full-frame" style={{ colorScheme: 'light' }} />
+  ) : (
+    <iframe title={title} srcDoc={html} sandbox="allow-same-origin" tabIndex={-1} className="gr-template-frame" style={{ width: FRAME_WIDTH, height: FRAME_HEIGHT, border: 0, colorScheme: 'light' }} />
+  );
+}
+
+/**
+ * A template drawn whole, as its reader gets it (owner 2026-12-14: "clicking on a card should open a full preview"):
+ * a blog or landing page template as the product's page, a newsletter as the email, a channel piece in its channel's
+ * frame at Desktop or Mobile. The page and the email scroll inside their own frame, so the dialog stays bounded.
+ */
+export function TemplateFullPreview({ name, preview }: { name: string; preview: TemplatePreview | null | undefined }) {
+  const [width, setWidth] = useState<'desktop' | 'mobile'>('desktop');
+
+  if (preview === undefined) return <span className="gr-hint">Drawing the preview…</span>;
+  if (preview?.channel && isChannelKind(preview.channel.kind)) {
+    return (
+      <div className="gr-stack">
+        <div role="group" aria-label="Preview width" style={{ display: 'flex', gap: 6 }}>
+          {(['desktop', 'mobile'] as const).map((w) => (
+            <button key={w} type="button" aria-pressed={width === w} className={`gr-button ${width === w ? 'gr-button-primary' : 'gr-button-quiet'}`} onClick={() => setWidth(w)} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
+              {w === 'desktop' ? 'Desktop' : 'Mobile'}
+            </button>
+          ))}
+        </div>
+        <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} width={width} />
+      </div>
+    );
+  }
+  if (preview?.frame) return <ReaderPage src={preview.frame} title={`${name} preview`} full />;
+  if (preview?.html) {
+    return <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} className="gr-template-full-frame" style={{ colorScheme: 'light' }} />;
+  }
+
+  return <p className="gr-hint">This template could not be drawn. Open it to see its parts.</p>;
 }
 
 /** A page with nothing that runs, and its addresses read from where it came from. */
@@ -199,17 +239,20 @@ export function inTheLightScheme(html: string): string {
 
 /** A page drawn at `width` and scaled to the card's width; a picture, never something to press. */
 /** A channel frame is narrower than a page: a LinkedIn or Google card at its own desktop width, with its grey around it. */
-const CHANNEL_WIDTH = 760;
+const CHANNEL_WIDTHS: Record<ChannelKind, number> = { linkedin_post: 591, linkedin_article: 591, google_post: 456, medium: 720 };
+
+/** An email is 600px wide; a little of its own backdrop shows either side, as in an inbox. */
+const EMAIL_WIDTH = 632;
 
 /** A channel template's card (mirror F3): its finished piece in the channel's own frame, named as the product. */
-function ChannelThumb({ kind, fields }: { kind: ChannelKind; fields: Record<string, unknown> }) {
+function ChannelThumb({ kind, fields, width = 'desktop' }: { kind: ChannelKind; fields: Record<string, unknown>; width?: 'desktop' | 'mobile' }) {
   const { words } = useGrowth();
   const Frame = CHANNEL_FRAMES[kind];
 
-  return <Frame fields={fields} brand={{ name: words.product }} width="desktop" />;
+  return <Frame fields={fields} brand={{ name: words.product }} width={width} />;
 }
 
-function ScaledPage({ children, width = PAGE_WIDTH }: { children: ReactNode; width?: number }) {
+function ScaledPage({ children, width = PAGE_WIDTH, bare = false }: { children: ReactNode; width?: number; /** A drawn page: no margin of its own. */ bare?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0.25);
 
@@ -226,7 +269,7 @@ function ScaledPage({ children, width = PAGE_WIDTH }: { children: ReactNode; wid
 
   return (
     <div ref={box} className="gr-template-page" aria-hidden="true">
-      <div className="gr-template-page-inner" style={{ width, transform: `scale(${scale})` }} {...{ inert: true }}>
+      <div className={`gr-template-page-inner${bare ? ' gr-template-page-bare' : ''}`} style={{ width, transform: `scale(${scale})` }} {...{ inert: true }}>
         {children}
       </div>
     </div>

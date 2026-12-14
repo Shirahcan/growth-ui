@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
-import { TemplateThumb } from '../blog/TemplateCards';
+import { TemplateFullPreview, TemplateThumb } from '../blog/TemplateCards';
 import { CHANNEL_LABELS } from '../blog/share/channelFrames';
 import { isChannelKind } from '../blog/share/ShareFrames';
 import { fieldError } from '../settings/SourceDialog';
@@ -22,9 +22,17 @@ export interface TemplatesPageProps extends TemplatesOptions {
    * their filter and their cards, so a product that has not switched sharing on sees only its blog, newsletter and pages.
    */
   channels?: boolean;
+  /**
+   * Start a new post, newsletter or landing page from this template (the host's create flow, opened on it). Offered in
+   * the full preview. Absent: no such button. A channel template has none yet.
+   */
+  onUse?: (template: TemplateRow) => void;
 }
 
 const KIND_LABEL: Record<TemplateRow['kind'], string> = { post: 'Blog', email: 'Newsletter', page: 'Landing page', ...CHANNEL_LABELS };
+
+/** What "Use template" makes, in the preview's footer. */
+const USE_LABEL: Record<'post' | 'email' | 'page', string> = { post: 'Write a post with it', email: 'Start a newsletter with it', page: 'Make a landing page with it' };
 
 const FILTERS: Array<{ value: TemplateFilter; label: string }> = [
   { value: 'all', label: 'All' },
@@ -42,13 +50,16 @@ const FILTERS: Array<{ value: TemplateFilter; label: string }> = [
  * so the shelf of templates is a shelf of real pages. Its menu: Edit, Preview (the host's), Duplicate, Copy key, then
  * Retire (asked first); a retired one offers Restore. Making a new template is the host's "New template" action (D2).
  */
-export function TemplatesPage({ onEdit, onPreview, framePreview, channels = true }: TemplatesPageProps) {
+export function TemplatesPage({ onEdit, onPreview, framePreview, channels = true, onUse }: TemplatesPageProps) {
   const { notify, onError, canEdit } = useGrowth();
   const t = useTemplates({ framePreview, channels });
   const filters = channels ? FILTERS : FILTERS.filter((f) => f.value !== 'channels');
   const [copying, setCopying] = useState<TemplateRow | null>(null);
   const [copyName, setCopyName] = useState('');
   const [retiring, setRetiring] = useState<TemplateRow | null>(null);
+  // The template open in the full preview (owner 2026-12-14: "clicking on a card should open a full preview in a modal
+  // with applicable options (edit, create new post, etc)").
+  const [viewing, setViewing] = useState<TemplateRow | null>(null);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [category, setCategory] = useState(ALL_CATEGORIES);
@@ -121,7 +132,7 @@ export function TemplatesPage({ onEdit, onPreview, framePreview, channels = true
 
             return (
               <li key={row.key} className={`gr-template-card gr-template-shelf-card${retired ? ' gr-template-retired' : ''}`}>
-                <button type="button" className="gr-row-button" onClick={() => onEdit(row)} aria-label={`Edit ${row.name}`}>
+                <button type="button" className="gr-row-button" onClick={() => setViewing(row)} aria-label={`Preview ${row.name}`}>
                   <TemplateThumb name={row.name} preview={t.previewOf(row)} />
                 </button>
                 <span className="gr-template-name">
@@ -160,6 +171,33 @@ export function TemplatesPage({ onEdit, onPreview, framePreview, channels = true
           })}
         </ul>
       )}
+
+      {viewing ? (
+        <Dialog
+          title={viewing.name}
+          description={[
+            `${KIND_LABEL[viewing.kind] ?? 'Blog'} template, version ${viewing.version}.`,
+            viewing.library?.description ?? '',
+            viewing.library?.examples_as_of ? `Figures as of ${asOfDate(viewing.library.examples_as_of)}: check them before you publish or send.` : '',
+          ].filter(Boolean).join(' ')}
+          wide="xl"
+          onClose={() => setViewing(null)}
+          footer={
+            <>
+              <Button onClick={() => setViewing(null)}>Close</Button>
+              {canEdit && viewing.status !== 'retired' ? (
+                <Button onClick={() => { const row = viewing; setViewing(null); setCopyName(`${row.name} copy`); setRefusal(null); setCopying(row); }}>Duplicate</Button>
+              ) : null}
+              <Button onClick={() => { const row = viewing; setViewing(null); onEdit(row); }}>{canEdit ? 'Edit' : 'Open'}</Button>
+              {onUse && canEdit && viewing.status !== 'retired' && !isChannelKind(viewing.kind) ? (
+                <Button tone="primary" onClick={() => { const row = viewing; setViewing(null); onUse(row); }}>{USE_LABEL[viewing.kind as 'post' | 'email' | 'page']}</Button>
+              ) : null}
+            </>
+          }
+        >
+          <TemplateFullPreview name={viewing.name} preview={t.previewOf(viewing)} />
+        </Dialog>
+      ) : null}
 
       {copying ? (
         <Dialog
