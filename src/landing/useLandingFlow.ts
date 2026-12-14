@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from '../settings/SourceDialog';
@@ -74,6 +74,11 @@ export interface LandingFlowOptions {
   start?: Partial<LandingDraft>;
   /** Sends the chosen PDF from the host's server to `landing-pages/{uuid}/file`; refusals come back as thrown errors. */
   uploadFile?: (pageUuid: string, file: File) => Promise<unknown>;
+  /**
+   * A new page that starts from this page template (the Templates page's "Make a landing page with it", owner
+   * 2026-12-14): the flow opens designed, with the template chosen and its words filled, once the list arrives.
+   */
+  template?: string | null;
 }
 
 export const slugify = (v: string) => v.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 120);
@@ -110,10 +115,12 @@ export function inputFrom(d: LandingDraft, editing: boolean): Record<string, unk
   };
 }
 
-export function useLandingFlow({ page = null, start = {}, uploadFile }: LandingFlowOptions = {}): LandingFlow {
+export function useLandingFlow({ page = null, start = {}, uploadFile, template: startTemplate = null }: LandingFlowOptions = {}): LandingFlow {
   const { request, onError } = useGrowth();
   const editing = page !== null;
-  const [draft, setDraft] = useState<LandingDraft>(() => (page ? draftFrom(page) : { ...BLANK, ...start }));
+  const [draft, setDraft] = useState<LandingDraft>(() => (page ? draftFrom(page) : { ...BLANK, ...start, ...(startTemplate ? { layout: 'pml' as const } : {}) }));
+  // The starting template is applied once, when the list first holds it; the author may then choose another.
+  const startApplied = useRef(false);
   const [file, setFileState] = useState<File | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
@@ -136,7 +143,22 @@ export function useLandingFlow({ page = null, start = {}, uploadFile }: LandingF
       .then(() => request<Envelope<{ layouts: Array<PageTemplate & { status?: string }> }>>('GET', 'layouts?kind=page'))
       .then((res) => {
         const layouts = res ? unwrap(res).layouts : [];
-        if (live) setTemplates((Array.isArray(layouts) ? layouts : []).filter((t) => t.status !== 'retired'));
+        const list = (Array.isArray(layouts) ? layouts : []).filter((t) => t.status !== 'retired');
+        if (!live) return;
+        setTemplates(list);
+        const first = startTemplate && !startApplied.current ? list.find((t) => t.key === startTemplate) : undefined;
+        if (first) {
+          startApplied.current = true;
+          const words = first.library?.page ?? {};
+          setDraft((d) => ({
+            ...d,
+            layoutKey: first.key,
+            headline: words.headline ?? d.headline,
+            intro: words.intro ?? d.intro,
+            question: words.question_label ?? d.question,
+            button: words.button_label ?? d.button,
+          }));
+        }
       })
       .catch((e) => {
         if (live) onError(e);
@@ -145,7 +167,7 @@ export function useLandingFlow({ page = null, start = {}, uploadFile }: LandingF
     return () => {
       live = false;
     };
-  }, [wantsTemplates, request, onError]);
+  }, [wantsTemplates, request, onError, startTemplate]);
 
   const chooseTemplate = useCallback((template: PageTemplate | null) => {
     setRefusal(null);
