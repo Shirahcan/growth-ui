@@ -93,6 +93,12 @@ export { TemplateCards, TemplateThumb } from './blog/TemplateCards';
 // Growth templates (owner 2026-11-20): the Templates page and its data.
 export { TemplatesPage } from './templates/TemplatesPage';
 export type { TemplatesPageProps } from './templates/TemplatesPage';
+// Growth templates mirror F4: a LinkedIn, Google Business or Medium template, edited in its channel's frame.
+export { ChannelTemplateEditor } from './templates/ChannelTemplateEditor';
+export type { ChannelTemplateEditorProps } from './templates/ChannelTemplateEditor';
+export { CHANNEL_KINDS, isChannelKind } from './blog/share/ShareFrames';
+export type { ChannelKind } from './blog/share/ShareFrames';
+export { CHANNEL_LABELS } from './blog/share/channelFrames';
 export { useTemplates } from './templates/useTemplates';
 export type { TemplateRow, TemplateFilter, TemplatesOptions, TemplateLibrary } from './templates/useTemplates';
 export { useNewTemplateFlow } from './templates/useNewTemplateFlow';

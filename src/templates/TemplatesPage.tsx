@@ -125,7 +125,8 @@ export function TemplatesPage({ onEdit, onPreview, framePreview }: TemplatesPage
                       label={`Actions for ${row.name}`}
                       items={[
                         { label: 'Edit', onSelect: () => onEdit(row) },
-                        { label: 'Preview', hidden: !onPreview, onSelect: () => onPreview?.(row) },
+                        // A channel template's card and its editor already draw it in its channel's frame.
+                        { label: 'Preview', hidden: !onPreview || isChannelKind(row.kind), onSelect: () => onPreview?.(row) },
                         { label: 'Duplicate', hidden: retired, onSelect: () => { setCopyName(`${row.name} copy`); setRefusal(null); setCopying(row); } },
                         { label: 'Copy key', onSelect: () => void copyKey(row) },
                         { label: 'Restore', hidden: !retired, onSelect: () => void run(() => t.restore(row), `Restored "${row.name}".`) },

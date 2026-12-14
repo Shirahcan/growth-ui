@@ -11,7 +11,7 @@ import { type FrameBrand, type FrameWidth } from './ShareFrames';
 import { CHANNELS, useChannels, type Channel, type ChannelPiece } from './useChannels';
 
 /** The reference studio's POSTDEST: where each piece goes, and the button that opens it. */
-const DEST: Record<Channel, { tab: string; title: string; url: string; open: string; copy: string; paste: string }> = {
+export const DEST: Record<Channel, { tab: string; title: string; url: string; open: string; copy: string; paste: string }> = {
   linkedin_post: { tab: 'LinkedIn post', title: 'Post on LinkedIn', url: 'https://www.linkedin.com/feed/', open: 'Open LinkedIn', copy: 'Copy post text', paste: 'Paste the text, then attach the image you downloaded.' },
   linkedin_article: { tab: 'LinkedIn article', title: 'Publish a LinkedIn article', url: 'https://www.linkedin.com/article/new/', open: 'Open LinkedIn articles', copy: 'Copy article', paste: 'Copy article copies formatted text with headings. Paste it into the editor, then upload the cover image. Post the share text with it.' },
   google_post: { tab: 'Google update', title: 'Post to Google Business Profile', url: 'https://business.google.com/', open: 'Open Google Business Profile', copy: 'Copy post text', paste: 'Paste the text, attach the image you downloaded, and choose the same button and link.' },
@@ -20,14 +20,14 @@ const DEST: Record<Channel, { tab: string; title: string; url: string; open: str
 
 const FRAMES = CHANNEL_FRAMES;
 
-function clipboardOf(channel: Channel, f: Record<string, unknown>): RichCopy | string {
+export function clipboardOf(channel: Channel, f: Record<string, unknown>): RichCopy | string {
   if (channel === 'linkedin_post') return linkedinPostText(f);
   if (channel === 'google_post') return googleText(f);
 
   return channel === 'linkedin_article' ? linkedinArticleCopy(f) : mediumCopy(f);
 }
 
-async function copyRich(copy: RichCopy | string): Promise<boolean> {
+export async function copyRich(copy: RichCopy | string): Promise<boolean> {
   if (typeof copy === 'string') return copyText(copy);
   try {
     if (typeof ClipboardItem !== 'undefined' && navigator.clipboard?.write) {
@@ -43,7 +43,7 @@ async function copyRich(copy: RichCopy | string): Promise<boolean> {
 }
 
 /** Lists typed one per line are kept without their empty lines when saved. */
-function tidy(channel: Channel, f: Record<string, unknown>): Record<string, unknown> {
+export function tidy(channel: Channel, f: Record<string, unknown>): Record<string, unknown> {
   const out = { ...f };
   for (const def of FIELD_DEFS[channel]) {
     if (def.kind === 'lines' && Array.isArray(out[def.key])) out[def.key] = (out[def.key] as unknown[]).filter((x) => typeof x === 'string' && x.trim() !== '');

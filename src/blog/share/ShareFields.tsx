@@ -46,6 +46,33 @@ export const FIELD_DEFS: Record<Channel, FieldDef[]> = {
   ],
 };
 
+/**
+ * The fields a piece made from a POST gets from the post (its link, picture, Google's title), so Share this post never
+ * shows them. A channel TEMPLATE (growth templates mirror F4) has no post behind it: these are its own, to write.
+ */
+export const OWN_LINK_DEFS: Record<Channel, FieldDef[]> = {
+  linkedin_post: [
+    { key: 'image_url', label: 'Picture address (https)', kind: 'text' },
+    { key: 'image_alt', label: 'Picture description', kind: 'text', hint: 'What the picture shows, for someone who cannot see it.' },
+  ],
+  linkedin_article: [
+    { key: 'source_url', label: 'Link to the full post (https)', kind: 'text' },
+    { key: 'image_url', label: 'Cover picture address (https)', kind: 'text' },
+    { key: 'image_alt', label: 'Cover picture description', kind: 'text' },
+  ],
+  google_post: [
+    { key: 'title', label: 'Title', kind: 'text', hint: 'An offer or event needs one, 58 characters or fewer.' },
+    { key: 'link', label: 'Button link (https)', kind: 'text', hint: 'Every button but "Call now" needs one.' },
+    { key: 'image_url', label: 'Picture address (https)', kind: 'text' },
+    { key: 'image_alt', label: 'Picture description', kind: 'text' },
+  ],
+  medium: [
+    { key: 'canonical_url', label: 'Canonical link (https)', kind: 'text', hint: 'The original post, so search engines credit it.' },
+    { key: 'image_url', label: 'Cover picture address (https)', kind: 'text' },
+    { key: 'image_alt', label: 'Cover picture description', kind: 'text' },
+  ],
+};
+
 export const fieldId = (channel: Channel, key: string) => `gr-share-${channel}-${key}`;
 
 type Fields = Record<string, unknown>;
@@ -56,12 +83,13 @@ const asHeaded = (v: unknown): Headed[] => (Array.isArray(v) ? v.map((x) => ({ h
 const asLines = (v: unknown) => (Array.isArray(v) ? v.filter((x) => typeof x === 'string').join('\n') : '');
 
 /** The channel's editable fields; every change goes to `onChange` with the whole new field set. */
-export function ShareFields({ channel, fields, onChange, disabled }: { channel: Channel; fields: Fields; onChange: (next: Fields) => void; disabled?: boolean }) {
+export function ShareFields({ channel, fields, onChange, disabled, ownLinks = false }: { channel: Channel; fields: Fields; onChange: (next: Fields) => void; disabled?: boolean; /** A template: its links and picture are its own fields too. */ ownLinks?: boolean }) {
   const set = (key: string, value: unknown) => onChange({ ...fields, [key]: value });
+  const defs = ownLinks ? [...FIELD_DEFS[channel], ...OWN_LINK_DEFS[channel]] : FIELD_DEFS[channel];
 
   return (
     <div className="gr-stack">
-      {FIELD_DEFS[channel].map((def) => {
+      {defs.map((def) => {
         const id = fieldId(channel, def.key);
         if (def.kind === 'headed') {
           const items = asHeaded(fields[def.key]);
