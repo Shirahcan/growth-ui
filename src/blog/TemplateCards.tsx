@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode 
 import type { PostTemplate, TemplatePreview } from './useCreatePostFlow';
 import { useGrowth } from '../GrowthProvider';
 import { CHANNEL_FRAMES } from './share/channelFrames';
-import { isChannelKind, type ChannelKind } from './share/ShareFrames';
+import { isChannelKind, StillFrame, type ChannelKind } from './share/ShareFrames';
 
 /**
  * The template picker as preview cards (owner 2026-11-17: "The template selection step should use preview cards (similar
@@ -116,7 +116,9 @@ export function TemplateThumb({ name, preview }: { name: string; preview: Templa
       bare={Boolean(preview?.frame || preview?.channel || preview?.html)}
     >
       {preview?.channel && isChannelKind(preview.channel.kind) ? (
-        <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} />
+        <StillFrame>
+          <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} />
+        </StillFrame>
       ) : preview?.frame ? (
         <ReaderPage src={preview.frame} title={`${name} preview`} />
       ) : preview?.html ? (

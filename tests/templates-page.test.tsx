@@ -171,7 +171,8 @@ describe('the Templates page', () => {
       if (path === 'layouts') return { data: { layouts: [rows[1], linkedin] } };
       if (path === 'layouts/portify-weekly/reader-preview') return { data: { preview: { kind: 'email', html: '<html><body>Sample issue</body></html>' } } };
 
-      return { data: { preview: { kind: 'linkedin_post', channel: { hook: 'Draws are back.' } } } };
+      // Long enough (over 210 characters) that the frame cuts it with "...see more".
+      return { data: { preview: { kind: 'linkedin_post', channel: { hook: 'Draws are back. '.repeat(20) } } } };
     });
     const onUse = vi.fn();
     render(
@@ -186,7 +187,11 @@ describe('the Templates page', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Start a newsletter with it' }));
     expect(onUse).toHaveBeenCalledWith(expect.objectContaining({ key: 'portify-weekly' }));
 
-    fireEvent.click(await screen.findByRole('button', { name: 'Preview LinkedIn: CRS change' }));
+    // A card is a button, so its thumbnail draws the frame's "More" and links as text (no nested button or link).
+    const card = await screen.findByRole('button', { name: 'Preview LinkedIn: CRS change' });
+    expect(card.querySelector('button, a')).toBeNull();
+
+    fireEvent.click(card);
     dialog = await screen.findByRole('dialog', { name: 'LinkedIn: CRS change' });
     expect(within(dialog).queryByRole('button', { name: /with it/ })).toBeNull();
     expect(within(dialog).getByRole('button', { name: 'Mobile' })).toBeTruthy();

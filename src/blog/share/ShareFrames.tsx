@@ -1,4 +1,4 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 
 import { cut, googleText, headed, linkedinArticleBlocks, linkedinPostText, list, markdownBlocks, readMinutes, str, type ArticleBlock } from './compose';
 
@@ -61,7 +61,29 @@ function Picture({ fields, ratio, placeholder }: { fields: Record<string, unknow
 }
 
 /** The feed text with the destination's expander. */
+/**
+ * A frame drawn as a still picture (a template card's thumbnail, which is itself a button): "More" and the links draw as
+ * text, so a card never holds a button or a link inside its own button (invalid HTML, and a hydration error).
+ */
+const StillContext = createContext(false);
+
+export function StillFrame({ children }: { children: ReactNode }) {
+  return <StillContext.Provider value>{children}</StillContext.Provider>;
+}
+
+/** A frame's link: a real link in a live frame, its look alone in a still one. */
+function FrameLink({ href, style, children }: { href: string | undefined; style: CSSProperties; children: ReactNode }) {
+  if (useContext(StillContext)) return <span style={style}>{children}</span>;
+
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer" style={style}>
+      {children}
+    </a>
+  );
+}
+
 function Expandable({ text, at, more, moreColor, empty }: { text: string; at: number; more: string; moreColor: string; empty: string }) {
+  const still = useContext(StillContext);
   const [open, setOpen] = useState(false);
   const { shown, more: cutOff } = cut(text, at);
 
@@ -73,9 +95,13 @@ function Expandable({ text, at, more, moreColor, empty }: { text: string; at: nu
       {cutOff && !open ? (
         <>
           {more === 'More' ? '… ' : ' '}
-          <button type="button" onClick={() => setOpen(true)} style={{ border: 0, background: 'none', padding: 0, color: moreColor, font: 'inherit', cursor: 'pointer', outline: 'none' }}>
-            {more}
-          </button>
+          {still ? (
+            <span style={{ color: moreColor }}>{more}</span>
+          ) : (
+            <button type="button" onClick={() => setOpen(true)} style={{ border: 0, background: 'none', padding: 0, color: moreColor, font: 'inherit', cursor: 'pointer', outline: 'none' }}>
+              {more}
+            </button>
+          )}
         </>
       ) : null}
     </>
@@ -187,7 +213,7 @@ export function LinkedInArticleFrame({ fields, brand, width = 'desktop' }: Frame
             {str(fields, 'question') ? P(str(fields, 'question')) : null}
             {str(fields, 'source_url') ? (
               <p style={{ fontSize: 17, margin: '0 0 16px' }}>
-                Read the full guide: <a href={str(fields, 'source_url')} style={{ color: '#0A66C2', fontWeight: 600 }}>{str(fields, 'source_url')}</a>
+                Read the full guide: <FrameLink href={str(fields, 'source_url')} style={{ color: '#0A66C2', fontWeight: 600 }}>{str(fields, 'source_url')}</FrameLink>
               </p>
             ) : null}
             <p style={{ fontSize: 15, color: '#0A66C2' }}>{str(fields, 'hashtags')}</p>
@@ -222,9 +248,9 @@ export function GoogleUpdateFrame({ fields, brand, width = 'desktop' }: FramePro
         </div>
         {str(fields, 'button') ? (
           <div style={{ padding: '6px 14px 14px' }}>
-            <a href={str(fields, 'link') || undefined} target="_blank" rel="noopener noreferrer" style={{ display: 'inline-block', color: '#1A73E8', fontWeight: 600, fontSize: 14, textDecoration: 'none', border: '1px solid #DADCE0', borderRadius: 18, padding: '7px 16px', whiteSpace: 'nowrap' }}>
+            <FrameLink href={str(fields, 'link') || undefined} style={{ display: 'inline-block', color: '#1A73E8', fontWeight: 600, fontSize: 14, textDecoration: 'none', border: '1px solid #DADCE0', borderRadius: 18, padding: '7px 16px', whiteSpace: 'nowrap' }}>
               {str(fields, 'button')}
-            </a>
+            </FrameLink>
           </div>
         ) : null}
       </div>
