@@ -519,8 +519,11 @@ a.gr-button { text-decoration: none; }
 }
 .gr-template-page-inner { transform-origin: top left; pointer-events: none; padding: 48px 56px; color: #0f172a; }
 .gr-template-page-bare { padding: 0; }
+/* A thumbnail is a still picture: it never scrolls and never shows a scrollbar (owner 2026-12-14). The frames also
+   carry scrolling="no", since a sandboxed page's own scrollbar cannot be styled from here. */
+.gr-template-page, .gr-template-page-inner, .gr-template-frame { overflow: hidden; }
 /* The full preview (owner 2026-12-14): the page or email scrolls inside its own frame, so the dialog stays bounded. */
-.gr-template-full-frame { display: block; width: 100%; height: min(70vh, 56rem); border: 1px solid var(--gr-border, #e2e8f0); border-radius: 0.75rem; background: #fff; }
+.gr-template-full-frame { display: block; width: 100%; overflow: hidden; border: 1px solid var(--gr-border, #e2e8f0); border-radius: 0.75rem; background: #fff; }
 .gr-template-full-frame-mobile { width: 390px; max-width: 100%; margin: 0 auto; }
 .gr-dialog-xl { max-width: min(72rem, 100%); }
 .gr-template-shelf-card > .gr-row-button { cursor: pointer; }

@@ -80,7 +80,7 @@ export function TemplateCards({ templates, previews, value, onChange, renderPrev
               ) : preview && preview.html ? (
                 // An email template is html already: drawn in a frame with NO permissions (no scripts, no same origin),
                 // so a starter's markup can never run or reach the page; a picture, like every card.
-                <iframe title={`${t.name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} tabIndex={-1} className="gr-template-frame" style={{ width: PAGE_WIDTH, height: 1400, border: 0, colorScheme: 'light' }} />
+                <iframe title={`${t.name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} tabIndex={-1} scrolling="no" className="gr-template-frame" style={{ width: PAGE_WIDTH, height: 1400, border: 0, colorScheme: 'light' }} />
               ) : (
                 <Shape nodes={preview?.nodes ?? []} />
               )}
@@ -120,7 +120,7 @@ export function TemplateThumb({ name, preview }: { name: string; preview: Templa
       ) : preview?.frame ? (
         <ReaderPage src={preview.frame} title={`${name} preview`} />
       ) : preview?.html ? (
-        <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} tabIndex={-1} className="gr-template-frame" style={{ width: EMAIL_WIDTH, height: 1400, border: 0, colorScheme: 'light' }} />
+        <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} tabIndex={-1} scrolling="no" className="gr-template-frame" style={{ width: EMAIL_WIDTH, height: 1400, border: 0, colorScheme: 'light' }} />
       ) : preview === undefined ? (
         <span className="gr-template-loading">Drawing the preview…</span>
       ) : (
@@ -156,9 +156,60 @@ function ReaderPage({ src, title, full = false }: { src: string; title: string; 
   if (html === null) return <span className="gr-template-loading">Drawing the preview…</span>;
 
   return full ? (
-    <iframe title={title} srcDoc={html} sandbox="allow-same-origin" className={`gr-template-full-frame${full === 'mobile' ? ' gr-template-full-frame-mobile' : ''}`} style={{ colorScheme: 'light' }} />
+    <FullFrame title={title} html={html} mobile={full === 'mobile'} />
   ) : (
-    <iframe title={title} srcDoc={html} sandbox="allow-same-origin" tabIndex={-1} className="gr-template-frame" style={{ width: FRAME_WIDTH, height: FRAME_HEIGHT, border: 0, colorScheme: 'light' }} />
+    <iframe title={title} srcDoc={html} sandbox="allow-same-origin" tabIndex={-1} scrolling="no" className="gr-template-frame" style={{ width: FRAME_WIDTH, height: FRAME_HEIGHT, border: 0, colorScheme: 'light' }} />
+  );
+}
+
+/**
+ * A page or email drawn whole, at its own full height (owner 2026-12-14: "the modal shouldn't have double
+ * scrollbars"): the frame never scrolls, it grows to its content, so the dialog's body is the one scroller. The frame
+ * may be read from here (`allow-same-origin`) but runs nothing (no `allow-scripts`), so measuring it is safe. Pictures
+ * that load late grow it again.
+ */
+function FullFrame({ title, html, mobile }: { title: string; html: string; mobile: boolean }) {
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(600);
+
+  useEffect(() => {
+    const el = frame.current;
+    if (!el) return undefined;
+    let watch: ResizeObserver | null = null;
+    const fit = () => {
+      const doc = el.contentDocument?.documentElement;
+      if (doc) setHeight(Math.max(200, doc.scrollHeight));
+    };
+    const onLoad = () => {
+      fit();
+      const doc = el.contentDocument?.documentElement;
+      if (doc && typeof ResizeObserver !== 'undefined') {
+        watch?.disconnect();
+        watch = new ResizeObserver(fit);
+        watch.observe(doc);
+      }
+    };
+    el.addEventListener('load', onLoad);
+    // A page that finished before the listener was on still gets measured.
+    if (el.contentDocument?.readyState === 'complete' && el.contentDocument.body?.childElementCount) onLoad();
+
+    return () => {
+      el.removeEventListener('load', onLoad);
+      watch?.disconnect();
+    };
+  }, [html, mobile]);
+
+  return (
+    <iframe
+      ref={frame}
+      key={mobile ? 'mobile' : 'desktop'}
+      title={title}
+      srcDoc={html}
+      sandbox="allow-same-origin"
+      scrolling="no"
+      className={`gr-template-full-frame${mobile ? ' gr-template-full-frame-mobile' : ''}`}
+      style={{ height, colorScheme: 'light' }}
+    />
   );
 }
 
@@ -182,11 +233,10 @@ export function TemplateFullPreview({ name, preview }: { name: string; preview: 
       ))}
     </div>
   );
-  const frameClass = `gr-template-full-frame${width === 'mobile' ? ' gr-template-full-frame-mobile' : ''}`;
   let body: ReactNode;
   if (preview?.channel && isChannelKind(preview.channel.kind)) body = <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} width={width} />;
   else if (preview?.frame) body = <ReaderPage src={preview.frame} title={`${name} preview`} full={width} />;
-  else if (preview?.html) body = <iframe title={`${name} preview`} sandbox="" srcDoc={inTheLightScheme(withPicturePlaceholders(preview.html))} className={frameClass} style={{ colorScheme: 'light' }} />;
+  else if (preview?.html) body = <FullFrame title={`${name} preview`} html={inTheLightScheme(withPicturePlaceholders(preview.html))} mobile={width === 'mobile'} />;
   else return <p className="gr-hint">This template could not be drawn. Open it to see its parts.</p>;
 
   return (
