@@ -490,7 +490,9 @@ a.gr-button { text-decoration: none; }
 @media (prefers-reduced-motion: reduce) { .gr-file { transition: none; } }
 
 /* ---- The template picker's preview cards (owner 2026-11-17: "preview cards (similar to what MS Word does)"). ---- */
-.gr-template-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 15rem)); gap: 1rem; }
+/* The columns share the whole width (owner 2026-12-15): a fixed 15rem cap left a blank strip on the right of a wide
+   step. Each preview scales to its card's width, so a wider card is simply a larger picture. */
+.gr-template-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr)); gap: 1rem; }
 .gr-template-card {
   display: flex;
   flex-direction: column;

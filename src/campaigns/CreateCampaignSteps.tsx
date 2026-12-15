@@ -42,7 +42,7 @@ function StartStep({ flow, documents }: { flow: CreateCampaignFlow; documents: N
             label: 'Start from a document',
             hint: `Your notes, a draft, an announcement: ${documents.assistant} reads it in the designer and fills every part, plus the preview text and the current figures; anything it does not say is marked for a person to check.`,
           },
-          { value: 'template', label: 'Start with the template’s guidance', hint: 'The designer opens with every part in place, each saying what goes there.' },
+          { value: 'template', label: 'Start with the template’s words', hint: 'The designer opens with every part in place and the words its preview shows. Change them to yours before you send.' },
         ]}
         onChange={(start) => flow.patch({ start })}
       />
@@ -158,7 +158,7 @@ export function createCampaignSteps(flow: CreateCampaignFlow, options: CreateCam
       title: 'How to start',
       validate: () => {
         if (flow.draft.start !== 'document') return null;
-        if (!flow.document) return 'Choose the document, or start with the template’s guidance.';
+        if (!flow.document) return 'Choose the document, or start with the template’s words.';
         if (tooBig(flow.document)) return `The file is larger than ${documents.maxMb} MB.`;
 
         return null;
