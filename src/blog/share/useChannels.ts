@@ -29,6 +29,14 @@ export interface ChannelPiece {
   copied_at: string | null;
   copied_by: string | null;
   checks: ChannelCheck;
+  /** Whose picture it carries: the author's own choice, the post's cover, or none (growth-service, team ready P3). */
+  picture_source?: 'chosen' | 'cover' | 'none';
+}
+
+/** A picture for a channel version: a public https address and its description. */
+export interface SharePicture {
+  url: string;
+  alt: string | null;
 }
 
 /** A refusal the service explains (422 with its readiness list, or 409 "already written"): shown, never an error. */
@@ -58,6 +66,8 @@ export interface UseChannels {
   draft: (channel: Channel, replace: boolean) => Promise<void>;
   save: (channel: Channel, fields: Record<string, unknown>) => Promise<boolean>;
   markCopied: (channel: Channel) => Promise<void>;
+  /** The author's own picture for this version; null goes back to the post's cover. */
+  choosePicture: (channel: Channel, picture: SharePicture | null) => Promise<boolean>;
 }
 
 /**
@@ -153,5 +163,23 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
     [request, onError, uuid, put],
   );
 
-  return { pieces, failed, working, message, refusal, reload: useCallback(() => setReads((n) => n + 1), []), draft, save, markCopied };
+  const choosePicture = useCallback(
+    async (channel: Channel, picture: SharePicture | null) => {
+      try {
+        const res = await request<Envelope<{ channel: ChannelPiece }>>('PATCH', `blog/posts/${uuid}/channels/${channel}`, {
+          picture: picture === null ? null : { url: picture.url, alt: picture.alt ?? '' },
+        });
+        put(unwrap(res).channel);
+
+        return true;
+      } catch (e) {
+        onError(e);
+
+        return false;
+      }
+    },
+    [request, onError, uuid, put],
+  );
+
+  return { pieces, failed, working, message, refusal, reload: useCallback(() => setReads((n) => n + 1), []), draft, save, markCopied, choosePicture };
 }

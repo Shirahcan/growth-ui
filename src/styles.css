@@ -307,7 +307,7 @@ a.gr-button { text-decoration: none; }
 }
 .gr-table tbody tr:last-child td { border-bottom: 0; }
 .gr-table tbody tr:hover td { background: var(--gr-surface-muted, #f8fafc); }
-.gr-table-main { min-width: 16rem; }
+.gr-table-main { min-width: 14rem; }
 .gr-table-link { font-weight: 700; color: var(--gr-accent, #4361ee); text-decoration: none; outline: none; }
 .gr-table-link:hover { text-decoration: underline; }
 .gr-table-link:focus-visible { border-radius: 0.25rem; box-shadow: 0 0 0 2px var(--gr-accent, #4361ee); }
@@ -315,6 +315,11 @@ a.gr-button { text-decoration: none; }
 .gr-table-main .gr-hint { margin: 0.25rem 0 0; }
 .gr-table-when { display: block; font-size: 0.75rem; color: var(--gr-ink-muted, #64748b); }
 .gr-table-actions { width: 1%; text-align: right; }
+/* A row's menu stays in view when a narrow card scrolls the table sideways (growth team ready P2). */
+.gr-table td.gr-table-actions { position: sticky; right: 0; background: var(--gr-surface, #fff); }
+.gr-table tbody tr:hover td.gr-table-actions { background: var(--gr-surface-muted, #f8fafc); }
+/* A secondary column on one line, cut with "…"; the full words are in its title (growth team ready P2). */
+.gr-table-clip { max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gr-nowrap { white-space: nowrap; }
 /* The search score: the number on its colour, out of 100, as the designer's search panel shows it. */
 .gr-score {

@@ -194,6 +194,19 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
     }
   }
 
+  /** A draft copy to start the next post from (growth team ready P1); it opens where the original would. */
+  async function duplicate(post: BlogPostSummary) {
+    try {
+      const res = await request<Envelope<{ post: BlogPostSummary }>>('POST', `blog/posts/${post.uuid}/duplicate`, {});
+      const copy = unwrap(res).post;
+      notify(res?.message || 'Copy created as a draft.');
+      const design = copy.body_format === 'pml' ? (designHref?.(copy) ?? null) : null;
+      navigate(design ?? postHref(copy.uuid));
+    } catch (e) {
+      onError(e);
+    }
+  }
+
   async function remove(post: BlogPostSummary) {
     try {
       const res = await request<Envelope<unknown>>('DELETE', `blog/posts/${post.uuid}`, {});
@@ -275,8 +288,8 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                           ) : null}
                         </div>
                       </td>
-                      <td>{post.author_name ? post.author_name : <span className="gr-hint">Not named yet</span>}</td>
-                      <td>{postTemplate(post)}</td>
+                      <td className="gr-table-clip" title={post.author_name || undefined}>{post.author_name ? post.author_name : <span className="gr-hint">Not named yet</span>}</td>
+                      <td className="gr-table-clip" title={postTemplate(post)}>{postTemplate(post)}</td>
                       <td><Score score={scores.scores[post.uuid]} pass={scores.passes[post.uuid] ?? scores.pass} settled={scores.settled} /></td>
                       <td><Pill tone={pill.tone}>{pill.label}</Pill></td>
                       <td className="gr-nowrap">
@@ -297,6 +310,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                             { label: 'View on the blog', hidden: !post.live || !post.public_url, onSelect: () => post.public_url && window.open(post.public_url, '_blank', 'noopener,noreferrer') },
                             { label: 'Copy link', hidden: !post.public_url, onSelect: () => post.public_url && void copy(post.public_url) },
                             { label: 'Copy preview link', hidden: !onCopyPreviewLink, onSelect: () => onCopyPreviewLink?.(post) },
+                            { label: 'Duplicate', hidden: !canEdit, onSelect: () => void duplicate(post) },
                             { label: 'Save as a template', hidden: !canEdit || !onSaveAsTemplate || post.body_format !== 'pml', onSelect: () => onSaveAsTemplate?.(post) },
                             { label: 'Unpublish', hidden: !canEdit || !post.live, onSelect: () => void unpublish(post) },
                             { label: 'Delete', danger: true, hidden: !canEdit, onSelect: () => setDeleting(post) },

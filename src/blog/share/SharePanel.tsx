@@ -8,6 +8,7 @@ import { googleText, linkedinArticleCopy, linkedinPostText, mediumCopy, str, typ
 import { FIELD_DEFS, ShareFields, fieldId } from './ShareFields';
 import { CHANNEL_FRAMES } from './channelFrames';
 import { type FrameBrand, type FrameWidth } from './ShareFrames';
+import { SharePicturePicker, type SharePictureSource } from './SharePicturePicker';
 import { CHANNELS, useChannels, type Channel, type ChannelPiece } from './useChannels';
 
 /** The reference studio's POSTDEST: where each piece goes, and the button that opens it. */
@@ -63,6 +64,11 @@ export interface SharePanelProps {
    * (growth templates mirror D2d). The product's own words, handed in by the host; never saved or copied out.
    */
   examples?: ShareExample[];
+  /**
+   * The product's picture library, so a version can carry its own picture instead of the post's cover (growth team
+   * ready P3). Absent: the version always carries the cover, as before.
+   */
+  pictures?: SharePictureSource;
 }
 
 export interface ShareExample {
@@ -121,9 +127,10 @@ function ShareExampleView({ channel, examples, brand, width, onWidth }: { channe
  * channel's own checks, previewed as the destination draws it, and copied out. Nothing is posted anywhere.
  * BARE CONTENT for the host's slide-in panel, which owns the title and the scrolling.
  */
-export function SharePanel({ post, brand, flush = nothingWaiting, examples = [] }: SharePanelProps) {
+export function SharePanel({ post, brand, flush = nothingWaiting, examples = [], pictures }: SharePanelProps) {
   const { notify, onError, words, canEdit } = useGrowth();
   const ch = useChannels(post.uuid, flush);
+  const [picking, setPicking] = useState(false);
   const [tab, setTab] = useState<Channel>('linkedin_post');
   const [width, setWidth] = useState<FrameWidth>('desktop');
   const [edits, setEdits] = useState<Partial<Record<Channel, Record<string, unknown>>>>({});
@@ -242,6 +249,36 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [] 
             </div>
             <span className="gr-hint">{ready ? dest.paste : dirty ? 'Save your changes first.' : `Copying opens at ${check.pass} with no VERIFY left.`} Nothing is posted for you.</span>
           </section>
+
+          <section className="gr-stack" aria-label="Picture" style={{ border: '1px solid #E4E4EF', borderRadius: 10, padding: 12 }}>
+            <b style={{ fontSize: 14 }}>Picture</b>
+            <span className="gr-hint">
+              {piece.picture_source === 'chosen'
+                ? 'Your own picture for this version.'
+                : piece.picture_source === 'cover'
+                  ? 'The post’s cover picture.'
+                  : 'No picture yet. Give the post a cover, or choose one for this version.'}
+            </span>
+            {canEdit && pictures ? (
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <Button onClick={() => setPicking(true)}>Choose a picture</Button>
+                {piece.picture_source === 'chosen' ? (
+                  <Button onClick={() => void ch.choosePicture(tab, null).then((ok) => ok && notify('Back to the post’s cover.'))}>Use the post’s cover</Button>
+                ) : null}
+              </div>
+            ) : null}
+          </section>
+          {picking && pictures ? (
+            <SharePicturePicker
+              source={pictures}
+              current={str(fields, 'image_url')}
+              onClose={() => setPicking(false)}
+              onChoose={(picture) => {
+                setPicking(false);
+                void ch.choosePicture(tab, picture).then((ok) => ok && notify('Picture chosen for this version.'));
+              }}
+            />
+          ) : null}
 
           {canEdit ? (
             <section className="gr-stack" aria-label="Edit the words">
