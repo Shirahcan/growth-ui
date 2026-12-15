@@ -26,6 +26,9 @@ const COLOUR_FIELDS: Array<{ key: keyof BrandKitColours; label: string }> = [
   // back to the text colour, and "Not set yet" says so.
   { key: 'strong', label: 'Emphasis colour (the decision button)' },
   { key: 'on_strong', label: 'Text on the emphasis colour' },
+  // The alert badge (growth templates F9b-5: the red DRAW ALERT). Optional: unset, an email uses red and white.
+  { key: 'alert', label: 'Alert badge colour (optional)' },
+  { key: 'on_alert', label: 'Text on the alert badge (optional)' },
 ];
 
 // The contact details (growth templates mirror B3b): each fills its `{{token}}` in a newsletter.
@@ -119,6 +122,10 @@ export function BrandKitView({ senderNote }: BrandKitViewProps) {
   const text = (value: string) => (value.trim() === '' ? null : value);
   const ratio = contrastRatio(draft.colours.accent, draft.colours.on_accent);
   const strongRatio = contrastRatio(draft.colours.strong, draft.colours.on_strong);
+  // The badge as an email draws it: the admin's colours, or the defaults it falls back to.
+  const alertFill = draft.colours.alert && HEX.test(draft.colours.alert) ? draft.colours.alert : '#E5383B';
+  const alertOn = draft.colours.on_alert && HEX.test(draft.colours.on_alert) ? draft.colours.on_alert : '#FFFFFF';
+  const alertRatio = contrastRatio(alertFill, alertOn);
 
   return (
     <Card>
@@ -178,6 +185,17 @@ export function BrandKitView({ senderNote }: BrandKitViewProps) {
             ) : null}
           </div>
         ) : null}
+
+        <div className="gr-stack">
+          <div>
+            <span style={{ background: alertFill, color: alertOn, padding: '2px 8px', borderRadius: 4, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+              Draw alert
+            </span>
+          </div>
+          {alertRatio !== null && alertRatio < 4.5 ? (
+            <p className="gr-field-error">The alert badge is hard to read (contrast {alertRatio.toFixed(1)}:1; aim for at least 4.5:1).</p>
+          ) : null}
+        </div>
 
         <div className="gr-grid-3">
           <Field label="Heading font" hint="Its family name, for example Fraunces.">

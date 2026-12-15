@@ -39,6 +39,9 @@ export interface BrandKitColours {
   /** The emphasis colour (the decision button); unset falls back to `text`. */
   strong: string | null;
   on_strong: string | null;
+  /** An alert badge's colour and its words (growth templates F9b-5); unset, the red and white an email uses by default. */
+  alert?: string | null;
+  on_alert?: string | null;
 }
 
 export interface BrandKitContact {

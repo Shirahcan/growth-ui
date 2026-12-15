@@ -168,7 +168,7 @@ describe('creating a newsletter from a document', () => {
 
     expect(screen.getByTestId('valid').textContent).toBe('ok');
     fireEvent.click(screen.getByRole('radio', { name: 'Start from a document' }));
-    expect(screen.getByTestId('valid').textContent).toBe('Choose the document, or start with the template’s guidance.');
+    expect(screen.getByTestId('valid').textContent).toBe('Choose the document, or start with the template’s words.');
 
     const big = new File(['x'], 'huge.pdf', { type: 'application/pdf' });
     Object.defineProperty(big, 'size', { value: 6 * 1024 * 1024 });

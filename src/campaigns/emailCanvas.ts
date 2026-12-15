@@ -28,6 +28,9 @@ export function emailCanvasFrame(canvas: EmailCanvas | null | undefined): { styl
       '--site-bg': c.card,
       '--site-strong': c.strong ?? c.text,
       '--site-on-strong': c.on_strong ?? c.card,
+      // An alert badge (F9b-5), from the same palette the email is sent with (pml-kit's red and white unless the kit sets them).
+      '--site-alert': c.alert,
+      '--site-on-alert': c.on_alert,
       '--site-radius': '8px',
       '--site-button-radius': '9999px',
       // As wide as its words, as the sent email draws it (pml-ui 0.7.87 reads this; a site page leaves it unset).

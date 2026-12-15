@@ -57,13 +57,13 @@ describe('creating a post', () => {
     const documents = { accept: '.pdf,.docx,.txt,.md', maxMb: 5, assistant: 'Porter' };
     const flow = mount(vi.fn(async () => ({ data: { layouts } })), 'full-guide', { documents }, 1);
 
-    expect(screen.getByRole('radio', { name: 'Start with the template’s guidance' }).getAttribute('aria-checked')).toBe('true');
+    expect(screen.getByRole('radio', { name: 'Start with the template’s words' }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByTestId('valid').textContent).toBe('ok');
 
     fireEvent.click(screen.getByRole('radio', { name: 'Start from a document' }));
     expect(await screen.findByText(/Porter reads it in the designer and fills every part/)).toBeTruthy();
     expect(screen.getByLabelText('A cover photo (optional)')).toBeTruthy();
-    expect(screen.getByTestId('valid').textContent).toBe('Choose the document, or start with the template’s guidance.');
+    expect(screen.getByTestId('valid').textContent).toBe('Choose the document, or start with the template’s words.');
 
     act(() => flow().setDocument(new File(['words'], 'guide.md', { type: 'text/markdown' })));
     await waitFor(() => expect(screen.getByTestId('valid').textContent).toBe('ok'));
@@ -75,8 +75,8 @@ describe('creating a post', () => {
     mount(vi.fn(async () => ({ data: { layouts } })), 'full-guide', { documents }, 1, 'document');
 
     expect(screen.getByRole('radio', { name: 'Start from a document' }).getAttribute('aria-checked')).toBe('true');
-    expect(screen.getByTestId('valid').textContent).toBe('Choose the document, or start with the template’s guidance.');
-    fireEvent.click(screen.getByRole('radio', { name: 'Start with the template’s guidance' }));
+    expect(screen.getByTestId('valid').textContent).toBe('Choose the document, or start with the template’s words.');
+    fireEvent.click(screen.getByRole('radio', { name: 'Start with the template’s words' }));
     await waitFor(() => expect(screen.getByTestId('valid').textContent).toBe('ok'));
   });
 

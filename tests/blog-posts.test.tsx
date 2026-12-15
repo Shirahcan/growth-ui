@@ -117,12 +117,12 @@ describe('the blog posts list', () => {
     const { navigate } = mount(server([live, designed]));
 
     fireEvent.click(await screen.findByLabelText('Actions for CRS explained'));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'View on the blog', 'Copy link', 'Unpublish', 'Delete']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'View on the blog', 'Copy link', 'Duplicate', 'Unpublish', 'Delete']);
     fireEvent.click(screen.getByText('Edit'));
     expect(navigate).toHaveBeenCalledWith('/admin/growth/blog/u-live');
 
     fireEvent.click(screen.getByLabelText('Actions for Study permit checklist'));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Open the design', 'Delete']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Open the design', 'Duplicate', 'Delete']);
     fireEvent.click(screen.getByText('Open the design'));
     expect(navigate).toHaveBeenCalledWith('/admin/growth/blog/u-design/design');
   });
@@ -135,11 +135,11 @@ describe('the blog posts list', () => {
 
     // A written post can be previewed, but has no design to make a template from.
     fireEvent.click(await screen.findByLabelText('Actions for Written post'));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Preview', 'View on the blog', 'Copy link', 'Copy preview link', 'Unpublish', 'Delete']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Preview', 'View on the blog', 'Copy link', 'Copy preview link', 'Duplicate', 'Unpublish', 'Delete']);
     fireEvent.click(screen.getByLabelText('Actions for Written post'));
 
     fireEvent.click(screen.getByLabelText('Actions for CRS explained'));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Open the design', 'Preview', 'View on the blog', 'Copy link', 'Copy preview link', 'Save as a template', 'Unpublish', 'Delete']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Open the design', 'Preview', 'View on the blog', 'Copy link', 'Copy preview link', 'Duplicate', 'Save as a template', 'Unpublish', 'Delete']);
     fireEvent.click(screen.getByText('Preview'));
     expect(onPreview).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'u-live' }));
     fireEvent.click(screen.getByLabelText('Actions for CRS explained'));
@@ -155,7 +155,7 @@ describe('the blog posts list', () => {
 
     expect(await screen.findByText(/public address is not set yet/)).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Actions for CRS explained'));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Unpublish', 'Delete']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Duplicate', 'Unpublish', 'Delete']);
   });
 
   it('unpublishes in one step, and deleting asks first', async () => {
