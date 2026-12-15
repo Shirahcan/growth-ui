@@ -3,6 +3,7 @@ import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from '../settings/SourceDialog';
 import { Button, Card, Dialog, Empty, Field, INPUT, Kebab, LoadError, Loading, Pill, copyText } from '../ui/primitives';
+import { ListDetailView } from './ListDetailView';
 
 /**
  * Growth > Audience > Lists (G4e4b2): named groups of people a campaign can target (a webinar's sign-ups,
@@ -21,8 +22,10 @@ export interface MailingList {
 
 const ORIGIN_WORDS: Record<string, string> = { manual: 'Made here', import: 'Imported', landing: 'From a landing page' };
 
-export function ListsView() {
+export function ListsView({ onImport }: { onImport?: () => void } = {}) {
   const { request, notify, onError, canEdit } = useGrowth();
+  // A list opened (2026-12-16): its stats and its people, in place of the lists.
+  const [opened, setOpened] = useState<string | null>(null);
   const [lists, setLists] = useState<MailingList[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
@@ -82,6 +85,10 @@ export function ListsView() {
     else onError(new Error('Copying was blocked by the browser. Select the reference and copy it instead.'));
   }
 
+  if (opened !== null) {
+    return <ListDetailView uuid={opened} onImport={onImport} onBack={() => { setOpened(null); setReloadKey((k) => k + 1); }} />;
+  }
+
   return (
     <Card>
       <div className="gr-stack">
@@ -104,7 +111,7 @@ export function ListsView() {
             {lists.map((l) => (
               <li key={l.uuid} className="gr-list-row">
                 <div className="gr-grow">
-                  <p className="gr-row-title">{l.name}</p>
+                  <button type="button" className="gr-table-link gr-row-title" onClick={() => setOpened(l.uuid)}>{l.name}</button>
                   <div className="gr-pills">
                     <Pill>{ORIGIN_WORDS[l.origin] ?? l.origin}</Pill>
                     <span className="gr-hint">
@@ -116,6 +123,7 @@ export function ListsView() {
                 <Kebab
                   label={`Actions for ${l.name}`}
                   items={[
+                    { label: 'Open', onSelect: () => setOpened(l.uuid) },
                     { label: 'Rename', hidden: !canEdit, onSelect: () => setEditing({ list: l, name: l.name, description: l.description ?? '' }) },
                     { label: 'Copy reference', onSelect: () => copy(l.uuid) },
                     { label: 'Remove list', danger: true, hidden: !canEdit, onSelect: () => setRemoving(l) },

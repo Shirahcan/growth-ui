@@ -82,6 +82,7 @@ export function NewsletterView({
   onEdit,
   onPreview,
   onSaveAsTemplate,
+  onStats,
   showWelcome = true,
 }: {
   newCampaign?: ReactNode;
@@ -98,6 +99,8 @@ export function NewsletterView({
    * Absent, or the newsletter is written (the service has no structure to make a template from): no item.
    */
   onSaveAsTemplate?: (campaign: Campaign) => void;
+  /** A sent newsletter's stats page (2026-12-16; the host's, behind its gate). Absent: no "Stats" item. */
+  onStats?: (campaign: Campaign) => void;
 }) {
   const { request, notify, onError, canEdit } = useGrowth();
   const [items, setItems] = useState<Campaign[] | null>(null);
@@ -219,6 +222,7 @@ export function NewsletterView({
                     { label: 'Send a test', hidden: !canEdit, onSelect: () => { setTesting(c); setTestTo(''); setTestError(null); } },
                     { label: 'Cancel schedule', hidden: !canEdit || c.status !== 'scheduled', onSelect: () => void act('POST', `campaigns/${c.uuid}/cancel`, 'Schedule cancelled. It is a draft again.') },
                     { label: 'Preview', hidden: !onPreview || c.body_format !== 'pml', onSelect: () => onPreview?.(c) },
+                    { label: 'Stats', hidden: !onStats || (c.sent_count ?? 0) === 0, onSelect: () => onStats?.(c) },
                     { label: 'Save as a template', hidden: !canEdit || !onSaveAsTemplate || c.body_format !== 'pml', onSelect: () => onSaveAsTemplate?.(c) },
                     { label: 'Copy reference', onSelect: () => copy(c.uuid) },
                     { label: 'Delete draft', danger: true, hidden: !canEdit || c.status !== 'draft', onSelect: () => setDeleting(c) },

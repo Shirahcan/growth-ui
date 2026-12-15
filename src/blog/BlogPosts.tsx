@@ -97,6 +97,8 @@ export interface BlogPostsProps {
   onPreview?: (post: BlogPostSummary) => void;
   onCopyPreviewLink?: (post: BlogPostSummary) => void;
   onSaveAsTemplate?: (post: BlogPostSummary) => void;
+  /** The post's stats page (2026-12-16; the host's, behind its gate). Absent: no "Stats" item. */
+  onStats?: (post: BlogPostSummary) => void;
 }
 
 /**
@@ -107,7 +109,7 @@ export interface BlogPostsProps {
  * product's own figures, passed in by the host, because the service does not measure them. A post's address comes from
  * the service (`public_url`), never assembled here, so a product whose blog address is not set yet shows no link at all.
  */
-export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate }: BlogPostsProps) {
+export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate, onStats }: BlogPostsProps) {
   const { request, notify, onError, canEdit, Link } = useGrowth();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [category, setCategory] = useState<number | ''>('');
@@ -307,6 +309,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                             { label: 'Edit', onSelect: () => navigate(postHref(post.uuid)) },
                             { label: 'Open the design', hidden: design === null, onSelect: () => design && navigate(design) },
                             { label: 'Preview', hidden: !onPreview, onSelect: () => onPreview?.(post) },
+                            { label: 'Stats', hidden: !onStats, onSelect: () => onStats?.(post) },
                             { label: 'View on the blog', hidden: !post.live || !post.public_url, onSelect: () => post.public_url && window.open(post.public_url, '_blank', 'noopener,noreferrer') },
                             { label: 'Copy link', hidden: !post.public_url, onSelect: () => post.public_url && void copy(post.public_url) },
                             { label: 'Copy preview link', hidden: !onCopyPreviewLink, onSelect: () => onCopyPreviewLink?.(post) },

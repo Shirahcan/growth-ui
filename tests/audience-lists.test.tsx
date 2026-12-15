@@ -20,7 +20,7 @@ describe('lists', () => {
     mount(request, <ListsView />);
     expect(await screen.findByText('12 members, 9 reachable today')).toBeTruthy();
     fireEvent.click(screen.getByLabelText('Actions for November webinar'));
-    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Rename', 'Copy reference', 'Remove list']);
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Open', 'Rename', 'Copy reference', 'Remove list']);
     fireEvent.click(screen.getByText('Remove list'));
     expect(await screen.findByText('Remove "November webinar"?')).toBeTruthy();
     fireEvent.click(screen.getAllByText('Remove list').at(-1) as HTMLElement);

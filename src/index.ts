@@ -37,6 +37,11 @@ export type { PersonSheetProps } from './audience/PersonSheet';
 export { LapsingCard } from './audience/LapsingCard';
 export { AudienceSettingsView } from './audience/AudienceSettingsView';
 export { ListsView } from './audience/ListsView';
+export { ListDetailView } from './audience/ListDetailView';
+// Stats (2026-12-16): a post's and a newsletter's, and the pieces they share.
+export { PostStatsView, type PostStatsData } from './stats/PostStatsView';
+export { NewsletterStatsView, type NewsletterStatsData } from './stats/NewsletterStatsView';
+export { Tile, Trend, rate, known, type TrendPoint } from './stats/StatsParts';
 export type { MailingList } from './audience/ListsView';
 export { SegmentsView } from './audience/SegmentsView';
 export type { SavedAudience } from './audience/SegmentsView';
