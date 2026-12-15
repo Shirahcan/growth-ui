@@ -22,7 +22,11 @@ export interface MailingList {
 
 const ORIGIN_WORDS: Record<string, string> = { manual: 'Made here', import: 'Imported', landing: 'From a landing page' };
 
-export function ListsView({ onImport }: { onImport?: () => void } = {}) {
+/**
+ * `openable`: a list opens to its stats and people (2026-12-16). On by default; a host that gates it passes false, and the
+ * rows stay as before. `onImport`: where an address that is not on the audience goes to be added with its consent.
+ */
+export function ListsView({ onImport, openable = true }: { onImport?: () => void; openable?: boolean } = {}) {
   const { request, notify, onError, canEdit } = useGrowth();
   // A list opened (2026-12-16): its stats and its people, in place of the lists.
   const [opened, setOpened] = useState<string | null>(null);
@@ -111,7 +115,11 @@ export function ListsView({ onImport }: { onImport?: () => void } = {}) {
             {lists.map((l) => (
               <li key={l.uuid} className="gr-list-row">
                 <div className="gr-grow">
-                  <button type="button" className="gr-table-link gr-row-title" onClick={() => setOpened(l.uuid)}>{l.name}</button>
+                  {openable ? (
+                    <button type="button" className="gr-table-link gr-row-title" onClick={() => setOpened(l.uuid)}>{l.name}</button>
+                  ) : (
+                    <p className="gr-row-title">{l.name}</p>
+                  )}
                   <div className="gr-pills">
                     <Pill>{ORIGIN_WORDS[l.origin] ?? l.origin}</Pill>
                     <span className="gr-hint">
@@ -123,7 +131,7 @@ export function ListsView({ onImport }: { onImport?: () => void } = {}) {
                 <Kebab
                   label={`Actions for ${l.name}`}
                   items={[
-                    { label: 'Open', onSelect: () => setOpened(l.uuid) },
+                    { label: 'Open', hidden: !openable, onSelect: () => setOpened(l.uuid) },
                     { label: 'Rename', hidden: !canEdit, onSelect: () => setEditing({ list: l, name: l.name, description: l.description ?? '' }) },
                     { label: 'Copy reference', onSelect: () => copy(l.uuid) },
                     { label: 'Remove list', danger: true, hidden: !canEdit, onSelect: () => setRemoving(l) },
