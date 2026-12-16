@@ -46,6 +46,19 @@ describe('stats', () => {
     expect(screen.getByText(/includes privacy-protected opens/)).toBeTruthy();
     expect(screen.getByText(/25% of openers/)).toBeTruthy();
   });
+
+  it('a newsletter sent before its rows were kept shows its totals and says the rest is not known', async () => {
+    const stats = { status: 'sent', sent_at: '2026-10-16T16:00:00Z', sent: 9, delivered: 9, bounced: null, opened: 4, open_rate: 44.4, clicked: 1,
+      click_rate: 11.1, click_to_open: 25, unsubscribed: null, unsubscribe_rate: null, complaints: null, report_days: 7, links: [], daily: [],
+      booked: null, conversions_known: false, detail: false };
+    mount(vi.fn(async () => ({ data: { stats } })), <NewsletterStatsView uuid="c-2" />);
+
+    expect(await screen.findByText(/only its totals are known/)).toBeTruthy();
+    expect(screen.getByText(/44.4%, includes privacy-protected opens/)).toBeTruthy();
+    expect(screen.getAllByText('Not kept for this newsletter').length).toBe(2);
+    expect(screen.queryByText(/Not sent yet/)).toBeNull();
+    expect(screen.queryByText(/Bookings could not be read just now/)).toBeNull();
+  });
 });
 
 describe('an audience list, opened', () => {

@@ -11,20 +11,26 @@ export interface NewsletterStatsData {
   recipients?: number;
   failed?: number;
   delivered?: number;
-  bounced?: { hard: number; soft: number };
+  /** Null on a totals-only answer (see `detail`). */
+  bounced?: { hard: number; soft: number } | null;
   opened?: number;
   open_rate?: number | null;
   clicked?: number;
   click_rate?: number | null;
   click_to_open?: number | null;
-  unsubscribed?: number;
+  unsubscribed?: number | null;
   unsubscribe_rate?: number | null;
-  complaints?: number;
+  complaints?: number | null;
   report_days?: number;
   links?: Array<{ url: string; people: number; clicks: number }>;
   daily?: Array<{ date: string; opens: number; clicks: number }>;
   booked?: number | null;
   conversions_known?: boolean;
+  /**
+   * False: it went out before its per-recipient rows were kept (moved over from a product's own newsletter), so only
+   * its totals stand; bounces, unsubscribes, complaints, links, days and bookings are not known.
+   */
+  detail?: boolean;
 }
 
 /**
@@ -66,15 +72,25 @@ export function NewsletterStatsView({ uuid, bookedMeans = 'became a customer' }:
     );
   }
   const days = stats.report_days ?? 7;
+  const totalsOnly = stats.detail === false;
 
   return (
     <div className="gr-stack">
+      {totalsOnly ? (
+        <p className="gr-hint" role="status">
+          This newsletter went out before each recipient&apos;s opens and clicks were kept, so only its totals are known.
+        </p>
+      ) : null}
       <div className="gr-tiles">
-        <Tile label="Delivered" value={(stats.delivered ?? 0).toLocaleString()} note={`Sent to ${stats.sent.toLocaleString()}, ${stats.bounced?.hard ?? 0} bounced`} />
+        <Tile
+          label="Delivered"
+          value={(stats.delivered ?? 0).toLocaleString()}
+          note={totalsOnly ? `Sent to ${stats.sent.toLocaleString()}` : `Sent to ${stats.sent.toLocaleString()}, ${stats.bounced?.hard ?? 0} bounced`}
+        />
         <Tile label="Opened" value={(stats.opened ?? 0).toLocaleString()} note={`${rate(stats.open_rate)}, includes privacy-protected opens`} />
         <Tile label="Clicked" value={(stats.clicked ?? 0).toLocaleString()} note={`${rate(stats.click_rate)} of delivered, ${rate(stats.click_to_open)} of openers`} />
-        <Tile label="Unsubscribed" value={(stats.unsubscribed ?? 0).toLocaleString()} note={`${rate(stats.unsubscribe_rate)}, within ${days} days of receiving it`} />
-        <Tile label="Complaints" value={(stats.complaints ?? 0).toLocaleString()} note={`Marked as spam, within ${days} days`} />
+        <Tile label="Unsubscribed" value={known(stats.unsubscribed)} note={totalsOnly ? 'Not kept for this newsletter' : `${rate(stats.unsubscribe_rate)}, within ${days} days of receiving it`} />
+        <Tile label="Complaints" value={known(stats.complaints)} note={totalsOnly ? 'Not kept for this newsletter' : `Marked as spam, within ${days} days`} />
         <Tile label="Booked" value={known(stats.booked)} note={`Clicked, then ${bookedMeans}`} />
       </div>
 
@@ -87,7 +103,9 @@ export function NewsletterStatsView({ uuid, bookedMeans = 'became a customer' }:
 
       <Card>
         <h2 className="gr-section-title">Links that drew clicks</h2>
-        {!stats.links || stats.links.length === 0 ? (
+        {totalsOnly ? (
+          <p className="gr-hint">Not kept for this newsletter.</p>
+        ) : !stats.links || stats.links.length === 0 ? (
           <p className="gr-hint">No link has been clicked yet.</p>
         ) : (
           <div className="gr-table-wrap">
@@ -111,7 +129,7 @@ export function NewsletterStatsView({ uuid, bookedMeans = 'became a customer' }:
             </table>
           </div>
         )}
-        {stats.conversions_known === false ? <p className="gr-warning" role="status">Bookings could not be read just now, so Booked shows Unknown.</p> : null}
+        {stats.conversions_known === false && !totalsOnly ? <p className="gr-warning" role="status">Bookings could not be read just now, so Booked shows Unknown.</p> : null}
       </Card>
     </div>
   );
