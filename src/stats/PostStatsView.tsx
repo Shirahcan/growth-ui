@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { Card, ChoiceGroup, LoadError, Loading } from '../ui/primitives';
 import { Tile, Trend, known, rate } from './StatsParts';
+import { SearchQueries, position, type SearchPageData, type SearchTotals } from '../search/SearchPagesView';
 
 /** growth-service `GET blog/posts/{uuid}/stats` (2026-12-16). */
 export interface PostStatsData {
@@ -23,6 +24,13 @@ export interface PostStatsData {
   subscribed: number;
   booked: number | null;
   conversions_known: boolean;
+  /** Google's own numbers for the post's address (Search Console, ~3 days behind); null when search is not set up. */
+  search?: {
+    url: string;
+    last_day: string | null;
+    totals: SearchTotals;
+    queries: SearchPageData['queries'];
+  } | null;
 }
 
 const PERIODS = [
@@ -122,6 +130,21 @@ export function PostStatsView({ uuid, bookedMeans = 'became a customer' }: { uui
               {!shown.conversions_known ? <p className="gr-warning" role="status">Bookings could not be read just now, so Booked shows Unknown.</p> : null}
             </Card>
           </div>
+          {shown.search ? (
+            <div className="gr-stack">
+              <h2 className="gr-section-title">Google search</h2>
+              <p className="gr-hint">
+                {shown.search.last_day ? `Google's own figures for this post, last 28 days up to ${shown.search.last_day}.` : 'Google has not shown this post in a search yet.'}
+              </p>
+              <div className="gr-tiles">
+                <Tile label="Clicks from Google" value={shown.search.totals.clicks.toLocaleString()} />
+                <Tile label="Impressions" value={shown.search.totals.impressions.toLocaleString()} note="Times it was shown in Google" />
+                <Tile label="Click rate" value={rate(shown.search.totals.click_rate)} />
+                <Tile label="Average position" value={position(shown.search.totals.position)} note="1 is the top of the first page" />
+              </div>
+              <SearchQueries queries={shown.search.queries} />
+            </div>
+          ) : null}
         </>
       )}
     </div>
