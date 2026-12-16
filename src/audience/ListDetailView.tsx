@@ -234,7 +234,10 @@ export function ListDetailView({ uuid, onBack, onImport }: { uuid: string; onBac
             </Field>
             {notFound.length > 0 ? (
               <div className="gr-warning" role="status">
-                <p>{notFound.length === 1 ? 'This address is' : 'These addresses are'} not on your audience, or have unsubscribed: {notFound.join(', ')}.</p>
+                <p>
+                  {notFound.length === 1 ? 'This address is not on your audience, or has unsubscribed' : 'These addresses are not on your audience, or have unsubscribed'}:{' '}
+                  {notFound.join(', ')}.
+                </p>
                 {onImport ? <Button onClick={onImport}>Import them, with their consent</Button> : <p>Add them through Audience &gt; Import, which records their consent.</p>}
               </div>
             ) : null}
