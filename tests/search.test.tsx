@@ -64,6 +64,27 @@ describe('search', () => {
     expect(request).toHaveBeenCalledWith('PUT', 'search/settings', { property: 'sc-domain:shirah.co', site_urls: ['https://portify.shirah.co/'] });
   });
 
+  it('shows what Google reports: pages not in Google with why and what to do, sitemaps, and real-visitor speed', async () => {
+    const issues = {
+      configured: true, inspected: 3, indexed: 2, with_problems: 1, new_this_week: 1, last_inspected: '2026-12-16T06:40:00Z',
+      groups: [{ reason: 'Crawled - currently not indexed', advice: 'Google read the page but chose not to list it yet.', pages: [{ url: 'https://portify.shirah.co/about', path: '/about', last_crawl_at: null, problem_since: '2026-12-15T06:40:00Z' }] }],
+      mobile_problems: [], rich_result_issues: [],
+      sitemaps: [{ path: 'https://portify.shirah.co/sitemap.xml', errors: 0, warnings: 1, submitted: 51, is_pending: false, last_downloaded_at: '2026-12-16T05:00:00Z' }],
+      not_readable: ['Manual actions', 'Security issues'],
+      web_vitals: { configured: true, checked_at: null, site: [], pages: [
+        { scope: 'page', target: 'https://portify.shirah.co/marketplace', form_factor: 'PHONE', lcp_ms: 4800, inp_ms: 150, cls: 0.05, period_end: '2026-12-14', ratings: { lcp: 'poor', inp: 'good', cls: 'good' }, overall: 'poor' },
+      ] },
+    };
+    const request = vi.fn(async (_m: string, path: string) => (path === 'search/issues' ? { data: { issues } } : { data: { search: pages } }));
+    mount(request, <SearchPagesView />);
+
+    expect(await screen.findByText('Crawled - currently not indexed')).toBeTruthy();
+    expect(screen.getByText('Google read the page but chose not to list it yet.')).toBeTruthy();
+    expect(screen.getByText('4.8 s')).toBeTruthy();
+    expect(screen.getByText('Poor')).toBeTruthy();
+    expect(screen.getByText(/manual actions and security issues/)).toBeTruthy();
+  });
+
   it("a post's stats show Google's own numbers for it", async () => {
     const stats = {
       period: '30d', from: null, published_at: null, visits: 1, visitors: 1, engaged_reads: 0, read_rate: 0, signed_in_readers: 0, cta_clicks: 0, cta_rate: 0,

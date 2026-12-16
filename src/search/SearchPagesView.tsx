@@ -3,6 +3,7 @@ import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { Tile, Trend, rate } from '../stats/StatsParts';
 import { Button, Card, ChoiceGroup, Empty, INPUT, LoadError, Loading } from '../ui/primitives';
+import { SearchIssuesPanel } from './SearchIssuesPanel';
 
 export interface SearchTotals {
   clicks: number;
@@ -34,6 +35,18 @@ export interface SearchPageData {
   totals: SearchTotals;
   daily: Array<{ date: string; clicks: number; impressions: number; position: number | null }>;
   queries: Array<{ query: string; clicks: number; impressions: number; position: number; window_days: number }>;
+  /** Google's latest inspection of the page (G5), null until it has been checked. */
+  inspection?: {
+    verdict: string | null;
+    coverage_state: string | null;
+    last_crawl_at: string | null;
+    google_canonical: string | null;
+    user_canonical: string | null;
+    mobile_verdict: string | null;
+    inspected_at: string | null;
+    advice: string | null;
+    rich_results: Array<{ type: string; issue: string; severity: string }>;
+  } | null;
 }
 
 type Period = '7d' | '28d' | '90d';
@@ -166,6 +179,7 @@ export function SearchPagesView({ onSetUp }: { onSetUp?: () => void } = {}) {
           )}
         </div>
       </Card>
+      <SearchIssuesPanel />
     </div>
   );
 }
@@ -214,6 +228,26 @@ export function SearchPageDetail({ url, period = '28d', onBack }: { url: string;
             <Card>
               <h2 className="gr-section-title">Impressions and clicks, by day</h2>
               <Trend points={data.daily.map((d) => ({ date: d.date, a: d.impressions, b: d.clicks }))} a="Impressions" b="Clicks" />
+            </Card>
+          ) : null}
+          {data.inspection ? (
+            <Card>
+              <h2 className="gr-section-title">In Google?</h2>
+              <ul className="gr-list">
+                <li className="gr-list-row"><span className="gr-grow">Google says</span><span>{data.inspection.coverage_state ?? 'Not known yet'}</span></li>
+                <li className="gr-list-row"><span className="gr-grow">Last read by Google</span><span>{data.inspection.last_crawl_at ? data.inspection.last_crawl_at.slice(0, 10) : 'Never'}</span></li>
+                {data.inspection.google_canonical && data.inspection.user_canonical && data.inspection.google_canonical !== data.inspection.user_canonical ? (
+                  <li className="gr-list-row"><span className="gr-grow">Google treats it as a copy of</span><span>{data.inspection.google_canonical}</span></li>
+                ) : null}
+                {data.inspection.mobile_verdict && data.inspection.mobile_verdict !== 'PASS' ? (
+                  <li className="gr-list-row"><span className="gr-grow">On a phone</span><span>Hard to use</span></li>
+                ) : null}
+                {data.inspection.rich_results.map((r, i) => (
+                  <li key={i} className="gr-list-row"><span className="gr-grow">{r.type}</span><span>{r.issue}</span></li>
+                ))}
+              </ul>
+              {data.inspection.advice ? <p className="gr-hint">{data.inspection.advice}</p> : null}
+              <p className="gr-hint">Checked {data.inspection.inspected_at ? data.inspection.inspected_at.slice(0, 10) : 'not yet'}.</p>
             </Card>
           ) : null}
           <SearchQueries queries={data.queries} />

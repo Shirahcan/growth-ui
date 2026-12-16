@@ -44,6 +44,7 @@ export { NewsletterStatsView, type NewsletterStatsData } from './stats/Newslette
 export { Tile, Trend, rate, known, type TrendPoint } from './stats/StatsParts';
 export { SearchPagesView, SearchPageDetail, SearchQueries, type SearchPagesData, type SearchPageData } from './search/SearchPagesView';
 export { SearchSettingsCard } from './search/SearchSettingsCard';
+export { SearchIssuesPanel, type SearchIssuesData, type WebVitalsRow } from './search/SearchIssuesPanel';
 export type { MailingList } from './audience/ListsView';
 export { SegmentsView } from './audience/SegmentsView';
 export type { SavedAudience } from './audience/SegmentsView';
