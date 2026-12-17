@@ -13,7 +13,7 @@ export interface Announcement {
   uuid: string;
   subject: string;
   state: 'draft' | 'scheduled' | 'live' | 'ended';
-  presentation: { surfaces?: string[]; requires_ack?: boolean } | null;
+  presentation: { surfaces?: string[]; requires_ack?: boolean; [key: string]: unknown } | null;
   scheduled_at: string | null;
   published_at: string | null;
   expires_at: string | null;
@@ -24,6 +24,9 @@ export interface Announcement {
   delivered_at?: string | null;
   /** Its email, when it asked for one (2026-12-17): how many it reached so far, and whether everyone has been reached. */
   emailed?: { sent: number; done: boolean } | null;
+  /** What it says and whom it is for, so a draft can be opened again in the wizard (2026-12-17). */
+  body_html?: string;
+  target?: unknown;
 }
 
 type Verb = 'publish' | 'end' | 'archive';
@@ -70,7 +73,10 @@ export function announcementTiming(a: Announcement): string {
   return ended ? `${reached}. Ended ${momentLabel(ended)}` : reached;
 }
 
-export function AnnouncementsView({ newAnnouncement }: { newAnnouncement?: ReactNode }) {
+/**
+ * @param onEdit the host opens its wizard on a draft (2026-12-17); absent = no Edit item (a host without that route).
+ */
+export function AnnouncementsView({ newAnnouncement, onEdit }: { newAnnouncement?: ReactNode; onEdit?: (a: Announcement) => void }) {
   const { request, notify, onError, canEdit } = useGrowth();
   const [items, setItems] = useState<Announcement[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -151,6 +157,7 @@ export function AnnouncementsView({ newAnnouncement }: { newAnnouncement?: React
                 <Kebab
                   label={`Actions for ${a.subject}`}
                   items={[
+                    { label: 'Edit', hidden: !canEdit || !onEdit || a.state !== 'draft' || view === 'archived', onSelect: () => onEdit?.(a) },
                     { label: 'Publish now', hidden: !canEdit || (a.state !== 'draft' && a.state !== 'scheduled'), onSelect: () => setConfirming({ a, act: 'publish' }) },
                     { label: 'Copy reference', onSelect: () => copy(a.uuid) },
                     // A scheduled one is published or cancelled first, so nothing archived ever goes out.

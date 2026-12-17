@@ -55,7 +55,7 @@ export { AnnouncementsView, announcementTiming } from './announcements/Announcem
 export type { Announcement } from './announcements/AnnouncementsView';
 export { announcementSteps, verbFor as announcementVerb } from './announcements/AnnouncementSteps';
 export type { AnnouncementStep, AnnouncementStepsOptions } from './announcements/AnnouncementSteps';
-export { useAnnouncementFlow, bodyHtml as announcementBodyHtml } from './announcements/useAnnouncementFlow';
+export { useAnnouncementFlow, bodyHtml as announcementBodyHtml, draftFromAnnouncement } from './announcements/useAnnouncementFlow';
 export type { AnnouncementDraft, AnnouncementFlow } from './announcements/useAnnouncementFlow';
 export { NewsletterView, campaignProgress, subjectTestWords, type SubjectTestState } from './campaigns/NewsletterView';
 export { SubjectTestSettingsView } from './campaigns/SubjectTestSettingsView';

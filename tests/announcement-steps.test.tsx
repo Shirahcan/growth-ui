@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { GrowthProvider, TargetPicker, announcementBodyHtml, announcementSteps, useAnnouncementFlow, type AnnouncementFlow, type AnnouncementStep } from '../src';
+import { GrowthProvider, TargetPicker, announcementBodyHtml, announcementSteps, draftFromAnnouncement, useAnnouncementFlow, type AnnouncementFlow, type AnnouncementStep } from '../src';
 
 const hrefFor = (tab: string) => `/admin/growth/${tab}`;
 const OPTIONS = {
@@ -78,6 +78,22 @@ describe('announcement steps', () => {
     const created = request.mock.calls.find((c) => c[1] === 'announcements')![2] as unknown as { body_html: string; presentation: { channels: { email: boolean } } };
     expect(created.body_html).toBe('<p>From your case page.</p>');
     expect(created.presentation.channels.email).toBe(false); // not asked for, not emailed
+  });
+
+  it('kept as a draft it is saved and never published, and a saved draft opens again with its words', async () => {
+    const saved = { uuid: 'a-11', subject: 'Later notice', state: 'draft', body_html: '<p>First line.</p><p>Second &amp; last.</p>', target: { mode: 'all', include: [], exclude: [] },
+      presentation: { surfaces: ['banner'], channels: { inbox: true, email: true }, theme: 'info' }, scheduled_at: null, published_at: null, expires_at: null, ended_at: null, recipients_total: 0 };
+    const request = vi.fn(async (_method: string, _path: string, _body?: unknown) => ({ data: { announcement: saved } }));
+    const review = harness(request, 'review');
+    act(() => review.box.flow!.set({ subject: 'Later notice', body: 'First line.', surfaces: ['banner'], when: 'draft' }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Save the draft' }));
+    expect(await screen.findByText('Saved as a draft. Nobody sees it until you publish it.')).toBeTruthy();
+    expect(request.mock.calls.some((c) => String(c[1]).endsWith('/publish') || String(c[1]).endsWith('/schedule'))).toBe(false);
+
+    const back = draftFromAnnouncement(saved as never);
+    expect(back.body).toBe('First line.\n\nSecond & last.');
+    expect([back.inbox, back.email, back.when, back.subject]).toEqual([true, true, 'draft', 'Later notice']);
   });
 
   it('asking for its email sends that choice and says it on the review', async () => {

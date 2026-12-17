@@ -65,6 +65,21 @@ describe('announcements', () => {
     expect(announcementTiming({ ...base, recipients_total: 0, delivered_at: '2026-11-14T16:46:00Z' })).toBe('Shown to 0 people'); // a real 0, reported
   });
 
+  it('a draft offers Edit, which hands it to the host\'s wizard', async () => {
+    const draft = { ...base, uuid: 'd-1', subject: 'Half written', state: 'draft' as const };
+    const request = vi.fn(async () => ({ data: { announcements: [draft] } }));
+    const onEdit = vi.fn();
+    render(
+      <GrowthProvider product="portify" request={request as never} hrefFor={hrefFor as never} onError={vi.fn()} onNotice={vi.fn()} words={{ audiences: {}, product: 'Portify' }}>
+        <AnnouncementsView onEdit={onEdit} />
+      </GrowthProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Actions for Half written' }));
+    fireEvent.click(await screen.findByText('Edit'));
+    expect(onEdit).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'd-1' }));
+  });
+
   it('archives after a confirm, and the Archived view lists it', async () => {
     const request = vi.fn(async (method: string, path: string) => {
       if (method === 'GET') return { data: { announcements: path.includes('archived=1') ? [{ ...base, uuid: 'arch-1', subject: 'Old notice', state: 'ended' }] : [base] } };

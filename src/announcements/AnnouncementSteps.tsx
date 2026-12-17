@@ -42,7 +42,7 @@ const inFuture = (local: string) => local !== '' && new Date(local).getTime() > 
 const linkOk = (url: string) => /^(https:\/\/\S+|\/(?!\/)\S*)$/.test(url);
 
 export function verbFor(flow: AnnouncementFlow): string {
-  return flow.draft.when === 'now' ? 'Publish now' : 'Schedule';
+  return flow.draft.when === 'now' ? 'Publish now' : flow.draft.when === 'draft' ? 'Save the draft' : 'Schedule';
 }
 
 function Review({ flow, options }: { flow: AnnouncementFlow; options: AnnouncementStepsOptions }) {
@@ -55,16 +55,20 @@ function Review({ flow, options }: { flow: AnnouncementFlow; options: Announceme
   return (
     <div className="gr-stack">
       <Lead decides="Check it, then publish.">
-        <p className="gr-hint">{d.when === 'now' ? `It starts showing on ${words.product} within a minute.` : `It starts showing at the time you chose.`} You can end it early from the list.</p>
+        <p className="gr-hint">{d.when === 'draft'
+          ? 'It is saved as a draft: nobody sees it. Finish it from the list (Edit) when you are ready.'
+          : `${d.when === 'now' ? `It starts showing on ${words.product} within a minute.` : 'It starts showing at the time you chose.'} You can end it early from the list.`}</p>
       </Lead>
       <ul className="gr-list">
         <li className="gr-hint"><strong>{d.subject}</strong></li>
         <li className="gr-hint">Who: {who}{d.target.exclude.length ? `, leaving out ${named(d.target.exclude)}` : ''}</li>
         <li className="gr-hint">Where: {where.join(', ')}</li>
-        <li className="gr-hint">When: {d.when === 'now' ? 'now' : new Date(d.at).toLocaleString()}{d.ends ? `, until ${new Date(d.ends).toLocaleString()}` : ', until you end it'}</li>
+        <li className="gr-hint">When: {d.when === 'draft' ? 'not yet (a draft)' : `${d.when === 'now' ? 'now' : new Date(d.at).toLocaleString()}${d.ends ? `, until ${new Date(d.ends).toLocaleString()}` : ', until you end it'}`}</li>
       </ul>
       {flow.refusal ? <Notice>{flow.refusal}</Notice> : null}
-      {flow.done ? <p className="gr-row-title">{flow.done.state === 'scheduled' ? `Scheduled. ${announcementTiming(flow.done)}.` : 'Published. It starts showing within a minute, and the list shows how many people it reached.'}</p> : null}
+      {flow.done ? <p className="gr-row-title">{flow.done.state === 'draft'
+        ? 'Saved as a draft. Nobody sees it until you publish it.'
+        : flow.done.state === 'scheduled' ? `Scheduled. ${announcementTiming(flow.done)}.` : 'Published. It starts showing within a minute, and the list shows how many people it reached.'}</p> : null}
       {options.hostSubmits || flow.done ? null : (
         <div>
           <Button tone="primary" disabled={flow.submitting} onClick={() => void flow.submit()}>{flow.submitting ? 'Working…' : verbFor(flow)}</Button>
@@ -139,12 +143,13 @@ export function announcementSteps(flow: AnnouncementFlow, options: AnnouncementS
       render: () => (
         <div className="gr-stack">
           <Lead decides="When it starts and when it stops."><p className="gr-hint">Times are yours, in this computer&apos;s time zone. Leave the end empty to keep it up until you end it.</p></Lead>
-          <OptionCards<'now' | 'later'>
+          <OptionCards<'now' | 'later' | 'draft'>
             label="When it starts"
             value={d.when}
             options={[
               { value: 'now', label: 'As soon as I publish', hint: 'People see it as soon as you publish it.' },
               { value: 'later', label: 'At a time I choose', hint: 'It waits for that time, and you can still change it until then.' },
+              { value: 'draft', label: 'Keep it as a draft and decide later', hint: 'Nobody sees it. Finish it from the list when you are ready.' },
             ]}
             onChange={(when) => flow.set({ when })}
           />
@@ -153,6 +158,6 @@ export function announcementSteps(flow: AnnouncementFlow, options: AnnouncementS
         </div>
       ),
     },
-    { id: 'review', title: 'Review and publish', validate: () => null, render: () => <Review flow={flow} options={options} /> },
+    { id: 'review', title: d.when === 'draft' ? 'Review and save' : 'Review and publish', validate: () => null, render: () => <Review flow={flow} options={options} /> },
   ];
 }

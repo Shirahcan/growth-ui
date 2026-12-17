@@ -23,7 +23,8 @@ export interface AnnouncementDraft {
   requiresAck: boolean;
   ctaLabel: string;
   ctaUrl: string;
-  when: 'now' | 'later';
+  /** `draft` (2026-12-17): saved for later, nobody sees it until it is published or scheduled. */
+  when: 'now' | 'later' | 'draft';
   /** `datetime-local` values, in the admin's own time. */
   at: string;
   ends: string;
@@ -51,14 +52,42 @@ export function bodyHtml(body: string): string {
   return body.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean).map((p) => `<p>${escape(p).replace(/\n/g, '<br>')}</p>`).join('');
 }
 
-export function useAnnouncementFlow(start: Partial<AnnouncementDraft> = {}): AnnouncementFlow {
+/** A saved announcement back in the wizard's terms, so a draft opens where it was left (2026-12-17). */
+export function draftFromAnnouncement(a: Announcement): Partial<AnnouncementDraft> {
+  const p = (a.presentation ?? {}) as Record<string, unknown>;
+  const channels = (p.channels ?? {}) as Record<string, unknown>;
+  // Its own paragraphs back to plain words (the wizard writes only <p> and <br>).
+  const body = (a.body_html ?? '').split(/<\/p>\s*/i).map((s) => s.replace(/<p>/gi, '').replace(/<br\s*\/?>/gi, '\n')
+    .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()).filter(Boolean).join('\n\n');
+  const local = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
+
+  return {
+    target: (a.target as AnnouncementDraft['target'] | undefined) ?? BLANK.target,
+    subject: a.subject ?? '',
+    body,
+    surfaces: Array.isArray(p.surfaces) ? (p.surfaces as string[]) : [],
+    inbox: channels.inbox === true,
+    email: channels.email === true,
+    theme: typeof p.theme === 'string' ? p.theme : null,
+    requiresAck: p.requires_ack === true,
+    ctaLabel: typeof p.cta_label === 'string' ? p.cta_label : '',
+    ctaUrl: typeof p.cta_url === 'string' ? p.cta_url : '',
+    when: 'draft',
+    ends: local(a.expires_at),
+  };
+}
+
+/**
+ * @param editing a saved draft's uuid: the wizard saves onto it (PUT) and never makes a second one.
+ */
+export function useAnnouncementFlow(start: Partial<AnnouncementDraft> = {}, editing: string | null = null): AnnouncementFlow {
   const { request, onError } = useGrowth();
   const [draft, setDraft] = useState<AnnouncementDraft>({ ...BLANK, ...start });
   const [submitting, setSubmitting] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [done, setDone] = useState<Announcement | null>(null);
-  // Saved but not yet published (the publish was refused): a retry updates THIS draft, never makes a second one.
-  const [savedUuid, setSavedUuid] = useState<string | null>(null);
+  // Saved but not yet published (a draft being finished, or a refused publish): a retry updates THIS one, never a second.
+  const [savedUuid, setSavedUuid] = useState<string | null>(editing);
 
   const set = useCallback((patch: Partial<AnnouncementDraft>) => {
     setRefusal(null);
@@ -81,11 +110,19 @@ export function useAnnouncementFlow(start: Partial<AnnouncementDraft> = {}): Ann
         expires_at: draft.ends ? new Date(draft.ends).toISOString() : null,
       };
       let uuid = savedUuid;
+      let saved: Announcement;
       if (uuid === null) {
-        uuid = unwrap(await request<Envelope<{ announcement: Announcement }>>('POST', 'announcements', body)).announcement.uuid;
+        saved = unwrap(await request<Envelope<{ announcement: Announcement }>>('POST', 'announcements', body)).announcement;
+        uuid = saved.uuid;
         setSavedUuid(uuid);
       } else {
-        await request('PUT', `announcements/${uuid}`, body);
+        saved = unwrap(await request<Envelope<{ announcement: Announcement }>>('PUT', `announcements/${uuid}`, body)).announcement;
+      }
+      if (draft.when === 'draft') {
+        // Kept as a draft: saved, and nobody sees it until it is published or scheduled.
+        setDone(saved);
+
+        return saved;
       }
       const res = draft.when === 'now'
         ? await request<Envelope<{ announcement: Announcement }>>('POST', `announcements/${uuid}/publish`, {})
