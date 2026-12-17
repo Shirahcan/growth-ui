@@ -17,6 +17,8 @@ export interface AnnouncementDraft {
   body: string;
   surfaces: string[];
   inbox: boolean;
+  /** Also emailed (2026-12-17): the service sends it to the people the product names, through the product's mail. */
+  email: boolean;
   theme: string | null;
   requiresAck: boolean;
   ctaLabel: string;
@@ -38,7 +40,7 @@ export interface AnnouncementFlow {
 }
 
 const BLANK: AnnouncementDraft = {
-  target: { mode: 'all', include: [], exclude: [] }, subject: '', body: '', surfaces: [], inbox: false, theme: null,
+  target: { mode: 'all', include: [], exclude: [] }, subject: '', body: '', surfaces: [], inbox: false, email: false, theme: null,
   requiresAck: false, ctaLabel: '', ctaUrl: '', when: 'now', at: '', ends: '',
 };
 
@@ -74,7 +76,7 @@ export function useAnnouncementFlow(start: Partial<AnnouncementDraft> = {}): Ann
         presentation: {
           surfaces: draft.surfaces, theme: draft.theme, requires_ack: draft.requiresAck,
           cta_label: draft.ctaLabel.trim() || null, cta_url: draft.ctaUrl.trim() || null,
-          channels: { inbox: draft.inbox, email: false },
+          channels: { inbox: draft.inbox, email: draft.email },
         },
         expires_at: draft.ends ? new Date(draft.ends).toISOString() : null,
       };

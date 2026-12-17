@@ -9,7 +9,8 @@ import type { AnnouncementFlow } from './useAnnouncementFlow';
  * The announcement's steps (G5c3d), for the HOST's wizard shell, as `importSteps()` is: one decision per step, each
  * saying what it decides and the consequence, the real verb on the last. Where it shows and how it looks are the
  * PRODUCT's words (`surfaces`, `themes`), passed in by the host, because each product draws its own notices.
- * There is no email here: an announcement's email goes through the shared sender, which waits on the owner (G5b).
+ * Its email (2026-12-17) is sent by the shared Growth service to the people the product names, through the product's
+ * own mail account; the product leaves out anyone whose own preferences refuse it.
  */
 export interface AnnouncementStep {
   id: 'who' | 'message' | 'where' | 'when' | 'review';
@@ -47,7 +48,7 @@ export function verbFor(flow: AnnouncementFlow): string {
 function Review({ flow, options }: { flow: AnnouncementFlow; options: AnnouncementStepsOptions }) {
   const { words } = useGrowth();
   const d = flow.draft;
-  const where = [...options.surfaces.filter((s) => d.surfaces.includes(s.value)).map((s) => s.label), ...(d.inbox ? ['An inbox message'] : [])];
+  const where = [...options.surfaces.filter((s) => d.surfaces.includes(s.value)).map((s) => s.label), ...(d.inbox ? ['An inbox message'] : []), ...(d.email ? ['An email'] : [])];
   const named = (picks: typeof d.target.include) => picks.map((p) => p.label ?? ('segment' in p ? p.segment : 'user_id' in p ? p.user_id : '')).filter(Boolean).join(', ');
   const who = d.target.mode === 'all' ? `everyone on ${words.product}` : named(d.target.include);
 
@@ -117,6 +118,8 @@ export function announcementSteps(flow: AnnouncementFlow, options: AnnouncementS
             })}
           </div>
           <label className="gr-check"><input type="checkbox" checked={d.inbox} onChange={(e) => flow.set({ inbox: e.target.checked })} /> Also put it in their inbox</label>
+          <label className="gr-check"><input type="checkbox" checked={d.email} onChange={(e) => flow.set({ email: e.target.checked })} /> Also email it to them</label>
+          {d.email ? <p className="gr-hint">It is emailed once, when it is published, to the people it is for who accept these emails.</p> : null}
           <ChoiceGroup label="How it looks" value={d.theme} options={options.themes} onChange={(theme) => flow.set({ theme })} />
           <label className="gr-check"><input type="checkbox" checked={d.requiresAck} onChange={(e) => flow.set({ requiresAck: e.target.checked })} /> They must acknowledge it</label>
           <Field label="Button words (optional)">{(id) => <input id={id} className={INPUT} maxLength={80} value={d.ctaLabel} onChange={(e) => flow.set({ ctaLabel: e.target.value })} placeholder="Book a call" />}</Field>

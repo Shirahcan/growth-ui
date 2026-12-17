@@ -77,7 +77,21 @@ describe('announcement steps', () => {
     expect(request.mock.calls.some((c) => c[0] === 'PUT' && c[1] === 'announcements/a-9')).toBe(true);
     const created = request.mock.calls.find((c) => c[1] === 'announcements')![2] as unknown as { body_html: string; presentation: { channels: { email: boolean } } };
     expect(created.body_html).toBe('<p>From your case page.</p>');
-    expect(created.presentation.channels.email).toBe(false); // email is the shared sender's, not offered here
+    expect(created.presentation.channels.email).toBe(false); // not asked for, not emailed
+  });
+
+  it('asking for its email sends that choice and says it on the review', async () => {
+    const request = vi.fn(async (method: string, path: string, _body?: unknown) =>
+      method === 'POST' && path === 'announcements' ? { data: { announcement: { uuid: 'a-10' } } }
+        : { data: { announcement: { uuid: 'a-10', subject: 'Hi', state: 'live', presentation: null, scheduled_at: null, published_at: null, expires_at: null, ended_at: null, recipients_total: 3 } } });
+    const review = harness(request, 'review');
+    act(() => review.box.flow!.set({ subject: 'Office closed', body: 'We reopen Monday.', surfaces: ['banner'], email: true }));
+
+    expect(await screen.findByText(/An email/)).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Publish now' }));
+    await waitFor(() => expect(request.mock.calls.some((c) => c[1] === 'announcements')).toBe(true));
+    const created = request.mock.calls.find((c) => c[1] === 'announcements')![2] as unknown as { presentation: { channels: { email: boolean } } };
+    expect(created.presentation.channels.email).toBe(true);
   });
 
   it('an admin\'s words are paragraphs and never markup', () => {

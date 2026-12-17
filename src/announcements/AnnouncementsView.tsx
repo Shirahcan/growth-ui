@@ -22,6 +22,8 @@ export interface Announcement {
   recipients_total: number;
   /** When the product reported that reach; null until then, when the reach is unknown (never 0). */
   delivered_at?: string | null;
+  /** Its email, when it asked for one (2026-12-17): how many it reached so far, and whether everyone has been reached. */
+  emailed?: { sent: number; done: boolean } | null;
 }
 
 const STATE_WORDS: Record<Announcement['state'], string> = { draft: 'Draft', scheduled: 'Scheduled', live: 'Showing now', ended: 'Ended' };
@@ -39,7 +41,10 @@ export function announcementTiming(a: Announcement): string {
 
     return over ? `Ended ${momentLabel(over)}` : 'Ended';
   }
-  const reached = a.recipients_total === 1 ? 'Shown to 1 person' : `Shown to ${a.recipients_total.toLocaleString()} people`;
+  const shown = a.recipients_total === 1 ? 'Shown to 1 person' : `Shown to ${a.recipients_total.toLocaleString()} people`;
+  // Its email, when it asked for one: how many it reached, and whether it is still going out.
+  const mailed = a.emailed ? `, emailed to ${a.emailed.sent.toLocaleString()}${a.emailed.done ? '' : ' so far'}` : '';
+  const reached = `${shown}${mailed}`;
   if (a.state === 'live') return a.expires_at ? `${reached}. Ends ${momentLabel(a.expires_at)}` : reached;
   const ended = a.ended_at ?? a.expires_at;
 

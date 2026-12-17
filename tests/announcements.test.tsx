@@ -65,6 +65,12 @@ describe('announcements', () => {
     expect(announcementTiming({ ...base, recipients_total: 0, delivered_at: '2026-11-14T16:46:00Z' })).toBe('Shown to 0 people'); // a real 0, reported
   });
 
+  it('says how many its email reached, and while it is still going out', () => {
+    expect(announcementTiming({ ...base, emailed: { sent: 12, done: false } })).toBe('Shown to 207 people, emailed to 12 so far');
+    expect(announcementTiming({ ...base, emailed: { sent: 180, done: true } })).toBe('Shown to 207 people, emailed to 180');
+    expect(announcementTiming({ ...base, emailed: null })).toBe('Shown to 207 people');
+  });
+
   it('says the timing in words for every state', () => {
     expect(announcementTiming({ ...base, recipients_total: 1 })).toBe('Shown to 1 person');
     expect(announcementTiming({ ...base, state: 'scheduled', scheduled_at: '2026-11-20T15:00:00Z' })).toMatch(/^Publishes Nov 20, 2026/);
