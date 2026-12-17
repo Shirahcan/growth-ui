@@ -37,6 +37,27 @@ describe('the Plan views', () => {
     expect(request).toHaveBeenCalledWith('POST', 'plan/ideas/u1/accept', {});
   });
 
+  it('while the service writes a batch it says so and asks again until the ideas arrive', async () => {
+    let calls = 0;
+    const request = vi.fn(async () => {
+      calls += 1;
+      return calls === 1
+        ? { data: { month: '2026-11', plan_due: '2026-11-28', accepted: 0, ideas: [], writing: true } }
+        : { data: { month: '2026-11', plan_due: '2026-11-28', accepted: 0, ideas: [idea({ title: 'Written while you waited' })], writing: false } };
+    });
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      mount(<PlanIdeasView month="2026-11" onMonth={vi.fn()} />, request);
+      expect(await screen.findByText(/is writing ideas from what people asked/)).toBeTruthy();
+      expect(screen.queryByText(/Nothing to suggest yet/)).toBeNull();
+      await vi.advanceTimersByTimeAsync(4500);
+      expect(await screen.findByText('Written while you waited')).toBeTruthy();
+      expect(screen.queryByText(/is writing ideas/)).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('skipping asks for the reason and sends it', async () => {
     const request = vi.fn(async (method: string) =>
       method === 'GET' ? { data: { month: '2026-11', plan_due: '2026-11-15', accepted: 0, ideas: [idea({})] } } : { data: {} },

@@ -62,6 +62,15 @@ export function PlanIdeasView({ month, onMonth, onStartDraft }: PlanIdeasViewPro
   const plan = loaded?.month === month ? loaded.plan : null;
   const reload = () => setReloadKey((k) => k + 1);
 
+  // While the service writes a batch, ask again every few seconds (the writing never happens inside a request).
+  const writing = plan?.writing === true;
+  useEffect(() => {
+    if (!writing) return;
+    const t = setTimeout(() => setReloadKey((k) => k + 1), 4000);
+
+    return () => clearTimeout(t);
+  }, [writing, loaded]);
+
   async function act(path: string, body: Record<string, unknown>, done: string) {
     try {
       await request('POST', path, body);
@@ -105,8 +114,8 @@ export function PlanIdeasView({ month, onMonth, onStartDraft }: PlanIdeasViewPro
           ) : null}
         </div>
         {canEdit ? (
-          <Button disabled={busy || plan === null} onClick={() => void more()}>
-            {busy ? 'Suggesting…' : 'Suggest more'}
+          <Button disabled={busy || plan === null || writing} onClick={() => void more()}>
+            {busy || writing ? 'Writing…' : 'Suggest more'}
           </Button>
         ) : null}
       </div>
@@ -116,11 +125,12 @@ export function PlanIdeasView({ month, onMonth, onStartDraft }: PlanIdeasViewPro
           <Loading label={`${words.assistant} is reading what people asked this month…`} />
         ) : (
           <>
+            {writing ? <Loading label={`${words.assistant} is writing ideas from what people asked this month…`} /> : null}
             {(plan.notices ?? []).map((n, i) => (
               <Notice key={`${i}-${n}`}>{n}</Notice>
             ))}
             {plan.ideas.length === 0 ? (
-              <p className="gr-empty">Nothing to suggest yet. Ideas come from questions {words.assistant} could not answer, official changes and what people ask for.</p>
+              writing ? null : <p className="gr-empty">Nothing to suggest yet. Ideas come from questions {words.assistant} could not answer, official changes and what people ask for.</p>
             ) : (
               <>
                 <p className="gr-hint">{words.assistant} writes these when you open this tab. Each shows where the idea came from.</p>

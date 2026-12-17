@@ -21,6 +21,8 @@ export interface PlanIdeas {
   ideas: PlanIdea[];
   /** Plain sentences saying why a batch is thinner than usual (no AI key, the product unreachable). */
   notices?: string[];
+  /** A batch is being written on the service (2026-12-17: never inside the request); the screen asks again. */
+  writing?: boolean;
 }
 
 export interface PlanCalendarItem {
