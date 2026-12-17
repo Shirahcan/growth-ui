@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { momentLabel } from '../plan/dates';
 import { unwrap, type Envelope } from '../plan/types';
-import { Button, Card, Dialog, Empty, Kebab, LoadError, Loading, Pill, copyText } from '../ui/primitives';
+import { Button, Card, ChoiceGroup, Dialog, Empty, Kebab, LoadError, Loading, Pill, copyText } from '../ui/primitives';
 
 /**
  * Growth > Announcements (G5c3c): every announcement the product has written on the shared service, what state it is
@@ -25,6 +25,25 @@ export interface Announcement {
   /** Its email, when it asked for one (2026-12-17): how many it reached so far, and whether everyone has been reached. */
   emailed?: { sent: number; done: boolean } | null;
 }
+
+type Verb = 'publish' | 'end' | 'archive';
+
+const DONE_WORDS: Record<Verb, string> = {
+  publish: 'Published. It shows to the people it was written for within a minute.',
+  end: 'Ended. It no longer shows to anyone.',
+  archive: 'Archived. It is kept under Archived; nothing was deleted.',
+};
+
+const CONFIRM_WORDS: Record<Verb, { title: string; button: string; description: (a: Announcement) => string }> = {
+  publish: { title: 'Publish', button: 'Publish now', description: () => 'It starts showing to everyone it was written for within a minute. You can end it early later.' },
+  end: { title: 'End', button: 'End early', description: () => 'It stops showing to everyone at once. People who already saw it keep any inbox message they received.' },
+  archive: {
+    title: 'Archive',
+    button: 'Archive',
+    description: (a) => (a.state === 'live' ? 'It stops showing to everyone at once and leaves this list. ' : 'It leaves this list. ')
+      + 'Nothing is deleted: it stays under Archived.',
+  },
+};
 
 const STATE_WORDS: Record<Announcement['state'], string> = { draft: 'Draft', scheduled: 'Scheduled', live: 'Showing now', ended: 'Ended' };
 
@@ -56,12 +75,14 @@ export function AnnouncementsView({ newAnnouncement }: { newAnnouncement?: React
   const [items, setItems] = useState<Announcement[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [confirming, setConfirming] = useState<{ a: Announcement; act: 'publish' | 'end' } | null>(null);
+  const [confirming, setConfirming] = useState<{ a: Announcement; act: Verb } | null>(null);
   const [busy, setBusy] = useState(false);
+  // Archived ones are out of the default list, kept on record (2026-12-17); this shows them instead.
+  const [view, setView] = useState<'current' | 'archived'>('current');
 
   useEffect(() => {
     let live = true;
-    request<Envelope<{ announcements: Announcement[] }>>('GET', 'announcements')
+    request<Envelope<{ announcements: Announcement[] }>>('GET', view === 'archived' ? 'announcements?archived=1' : 'announcements')
       .then((res) => {
         if (!live) return;
         setItems(unwrap(res).announcements);
@@ -76,13 +97,13 @@ export function AnnouncementsView({ newAnnouncement }: { newAnnouncement?: React
     return () => {
       live = false;
     };
-  }, [request, onError, reloadKey]);
+  }, [request, onError, reloadKey, view]);
 
-  async function act(a: Announcement, verb: 'publish' | 'end') {
+  async function act(a: Announcement, verb: Verb) {
     setBusy(true);
     try {
       await request('POST', `announcements/${a.uuid}/${verb}`, {});
-      notify(verb === 'publish' ? 'Published. It shows to the people it was written for within a minute.' : 'Ended. It no longer shows to anyone.');
+      notify(DONE_WORDS[verb]);
       setConfirming(null);
       setReloadKey((k) => k + 1);
     } catch (e) {
@@ -108,12 +129,14 @@ export function AnnouncementsView({ newAnnouncement }: { newAnnouncement?: React
           {canEdit ? newAnnouncement ?? null : null}
         </div>
 
+        <ChoiceGroup label="Show" value={view} options={[{ value: 'current', label: 'Current' }, { value: 'archived', label: 'Archived' }]} onChange={(v) => { setItems(null); setView(v); }} />
+
         {failed ? (
           <LoadError message={failed} onRetry={() => setReloadKey((k) => k + 1)} />
         ) : items === null ? (
           <Loading />
         ) : items.length === 0 ? (
-          <Empty>No announcements yet. Tell clients, consultants or employers about something new, right where they work.</Empty>
+          <Empty>{view === 'archived' ? 'Nothing archived.' : 'No announcements yet. Tell clients, consultants or employers about something new, right where they work.'}</Empty>
         ) : (
           <ul className="gr-list">
             {items.map((a) => (
@@ -130,6 +153,8 @@ export function AnnouncementsView({ newAnnouncement }: { newAnnouncement?: React
                   items={[
                     { label: 'Publish now', hidden: !canEdit || (a.state !== 'draft' && a.state !== 'scheduled'), onSelect: () => setConfirming({ a, act: 'publish' }) },
                     { label: 'Copy reference', onSelect: () => copy(a.uuid) },
+                    // A scheduled one is published or cancelled first, so nothing archived ever goes out.
+                    { label: 'Archive', hidden: !canEdit || view === 'archived' || a.state === 'scheduled', onSelect: () => setConfirming({ a, act: 'archive' }) },
                     { label: 'End early', danger: true, hidden: !canEdit || a.state !== 'live', onSelect: () => setConfirming({ a, act: 'end' }) },
                   ]}
                 />
@@ -141,18 +166,14 @@ export function AnnouncementsView({ newAnnouncement }: { newAnnouncement?: React
 
       {confirming ? (
         <Dialog
-          title={confirming.act === 'publish' ? `Publish "${confirming.a.subject}" now?` : `End "${confirming.a.subject}" now?`}
-          description={
-            confirming.act === 'publish'
-              ? 'It starts showing to everyone it was written for within a minute. You can end it early later.'
-              : 'It stops showing to everyone at once. People who already saw it keep any inbox message they received.'
-          }
+          title={`${CONFIRM_WORDS[confirming.act].title} "${confirming.a.subject}"${confirming.act === 'archive' ? '' : ' now'}?`}
+          description={CONFIRM_WORDS[confirming.act].description(confirming.a)}
           onClose={() => setConfirming(null)}
           footer={
             <>
               <Button onClick={() => setConfirming(null)}>Cancel</Button>
               <Button tone={confirming.act === 'end' ? 'danger' : 'primary'} disabled={busy} onClick={() => act(confirming.a, confirming.act)}>
-                {confirming.act === 'publish' ? 'Publish now' : 'End early'}
+                {CONFIRM_WORDS[confirming.act].button}
               </Button>
             </>
           }

@@ -65,6 +65,23 @@ describe('announcements', () => {
     expect(announcementTiming({ ...base, recipients_total: 0, delivered_at: '2026-11-14T16:46:00Z' })).toBe('Shown to 0 people'); // a real 0, reported
   });
 
+  it('archives after a confirm, and the Archived view lists it', async () => {
+    const request = vi.fn(async (method: string, path: string) => {
+      if (method === 'GET') return { data: { announcements: path.includes('archived=1') ? [{ ...base, uuid: 'arch-1', subject: 'Old notice', state: 'ended' }] : [base] } };
+      return { data: { announcement: base } };
+    });
+    mount(request);
+
+    fireEvent.click(await screen.findByRole('button', { name: `Actions for ${base.subject}` }));
+    fireEvent.click(await screen.findByText('Archive'));
+    expect(await screen.findByText(/Nothing is deleted: it stays under Archived/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Archive' }));
+    await waitFor(() => expect(request.mock.calls.some((c) => c[0] === 'POST' && c[1] === `announcements/${base.uuid}/archive`)).toBe(true));
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Archived' }));
+    expect(await screen.findByText('Old notice')).toBeTruthy();
+  });
+
   it('says how many its email reached, and while it is still going out', () => {
     expect(announcementTiming({ ...base, emailed: { sent: 12, done: false } })).toBe('Shown to 207 people, emailed to 12 so far');
     expect(announcementTiming({ ...base, emailed: { sent: 180, done: true } })).toBe('Shown to 207 people, emailed to 180');
