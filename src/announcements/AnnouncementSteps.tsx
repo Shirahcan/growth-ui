@@ -54,7 +54,7 @@ function Review({ flow, options }: { flow: AnnouncementFlow; options: Announceme
 
   return (
     <div className="gr-stack">
-      <Lead decides="Check it, then publish.">
+      <Lead decides={d.when === 'draft' ? 'Check it, then save it.' : 'Check it, then publish.'}>
         <p className="gr-hint">{d.when === 'draft'
           ? 'It is saved as a draft: nobody sees it. Finish it from the list (Edit) when you are ready.'
           : `${d.when === 'now' ? `It starts showing on ${words.product} within a minute.` : 'It starts showing at the time you chose.'} You can end it early from the list.`}</p>

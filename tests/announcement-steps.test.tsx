@@ -87,6 +87,7 @@ describe('announcement steps', () => {
     const review = harness(request, 'review');
     act(() => review.box.flow!.set({ subject: 'Later notice', body: 'First line.', surfaces: ['banner'], when: 'draft' }));
 
+    expect(await screen.findByText('Check it, then save it.')).toBeTruthy();
     fireEvent.click(await screen.findByRole('button', { name: 'Save the draft' }));
     expect(await screen.findByText('Saved as a draft. Nobody sees it until you publish it.')).toBeTruthy();
     expect(request.mock.calls.some((c) => String(c[1]).endsWith('/publish') || String(c[1]).endsWith('/schedule'))).toBe(false);
