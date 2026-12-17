@@ -24,7 +24,7 @@ export type { LandingFormFields, LandingFormProps, LandingFormResult, LandingFor
 export type { PlanIdea, PlanIdeas, PlanCalendarItem, RadarSignal, RadarStalePost, SkipReason } from './plan/types';
 export { thisMonth, shiftMonth } from './plan/dates';
 export { areaHref } from './GrowthProvider';
-export type { GrowthLink, GrowthWords } from './GrowthProvider';
+export type { DescribeAudience, GrowthLink, GrowthWords } from './GrowthProvider';
 export { RadarSettingsView } from './settings/RadarSettingsView';
 export type { RadarSettingsViewProps } from './settings/RadarSettingsView';
 export type { BrandKit, BrandKitColours, RadarCountry, RadarSettings, WatchedSource } from './settings/types';

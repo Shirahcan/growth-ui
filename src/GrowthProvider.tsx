@@ -67,7 +67,17 @@ interface GrowthContextValue {
   words: GrowthWords;
   variant: GrowthVariant;
   chrome: ChromeStore;
+  /** The host's assistant reading "who is it for?" from the admin's own words (absent = not offered). */
+  describeAudience: DescribeAudience | null;
 }
+
+/**
+ * The product's assistant reading an audience from the admin's own words (2026-12-17, the shared side of Portify's
+ * "draft with Porter"): picks the admin then confirms as chips, and the names it could not match to anyone, never
+ * guessed. The PRODUCT supplies it because only it knows its people and runs its assistant; a product without one
+ * leaves it unset and the picker simply does not offer it.
+ */
+export type DescribeAudience = (text: string) => Promise<{ target: { mode: 'all' | 'specific'; include: unknown[]; exclude: unknown[] }; unresolved: string[] }>;
 
 const GrowthContext = createContext<GrowthContextValue | null>(null);
 
@@ -92,11 +102,13 @@ export interface GrowthProviderProps {
   Link?: GrowthLink;
   /** The product's words (assistant name, audience labels). */
   words?: Partial<GrowthWords>;
+  /** Optional: its assistant reads an announcement's audience from the admin's words ({@see DescribeAudience}). */
+  describeAudience?: DescribeAudience;
   children: ReactNode;
 }
 
 export function GrowthProvider(props: GrowthProviderProps) {
-  const { request, product, estate, hrefFor, enabledTabs, theme, variant = 'glass', onError, onNotice, Link, words, children } = props;
+  const { request, product, estate, hrefFor, enabledTabs, theme, variant = 'glass', onError, onNotice, Link, words, describeAudience, children } = props;
 
   if ((product === undefined) === (estate === undefined)) {
     throw new Error('GrowthProvider: pass exactly one of `product` (a product host) or `estate` (the portal).');
@@ -132,8 +144,10 @@ export function GrowthProvider(props: GrowthProviderProps) {
       areaHref: (relative: string) => areaHref(hrefFor, relative),
       words: { ...DEFAULT_WORDS, ...(words ?? {}), audiences: { ...DEFAULT_WORDS.audiences, ...(words?.audiences ?? {}) } },
       chrome: chromeRef.current as ChromeStore,
+      // Only a product's own scope may ask its assistant (the estate host reads across products).
+      describeAudience: scope.kind === 'product' ? describeAudience ?? null : null,
     };
-  }, [request, estate, scopeKey, enabledTabs, hrefFor, onError, onNotice, theme, variant, Link, words]);
+  }, [request, estate, scopeKey, enabledTabs, hrefFor, onError, onNotice, theme, variant, Link, words, describeAudience]);
 
   return (
     <GrowthContext.Provider value={value}>

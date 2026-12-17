@@ -118,5 +118,32 @@ describe('the picker for an announcement', () => {
     expect(screen.queryByText('Moving to Canada')).toBeNull(); // what subscribers said is a newsletter's pick
     expect(request.mock.calls.some((c) => c[1] === 'audience/lists')).toBe(false);
     expect(request.mock.calls.some((c) => c[1] === 'audience/estimate')).toBe(false);
+    expect(screen.queryByText(/Ask Porter|Ask The assistant/)).toBeNull(); // no assistant supplied, none offered
+  });
+
+  it('the product\'s assistant reads who it is for from the admin\'s words, and names who matched nobody', async () => {
+    const request = vi.fn(async (_m: string, path: string) =>
+      path === 'audience/platform-groups' ? { data: { groups: [] } } : { data: { reach: 3 } });
+    const describe = vi.fn(async () => ({
+      target: { mode: 'specific' as const, include: [{ type: 'segment', segment: 'consultants', name: 'Consultants' }, { type: 'user', user_type: 'client', user_id: 7, name: 'Maria Garcia' }], exclude: [] },
+      unresolved: ['Bob Nobody'],
+    }));
+    const onChange = vi.fn();
+    render(
+      <GrowthProvider product="portify" request={request as never} hrefFor={hrefFor as never} onError={vi.fn()} onNotice={vi.fn()} words={{ audiences: {}, product: 'Portify', assistant: 'Porter' }} describeAudience={describe}>
+        <TargetPicker kind="announcement" value={{ mode: 'all', include: [], exclude: [] }} onChange={onChange} />
+      </GrowthProvider>,
+    );
+
+    fireEvent.change(screen.getByLabelText(/Describe who it is for/), { target: { value: 'All consultants and Maria Garcia, plus Bob Nobody' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Ask Porter' }));
+
+    expect(await screen.findByText(/No one matched "Bob Nobody"/)).toBeTruthy();
+    expect(describe).toHaveBeenCalledWith('All consultants and Maria Garcia, plus Bob Nobody');
+    expect(onChange).toHaveBeenCalledWith({
+      mode: 'specific',
+      include: [{ type: 'segment', segment: 'consultants', label: 'Consultants' }, { type: 'user', user_type: 'client', user_id: '7', label: 'Maria Garcia' }],
+      exclude: [],
+    });
   });
 });

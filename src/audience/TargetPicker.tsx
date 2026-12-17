@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
-import { ChoiceGroup, Field, INPUT, OptionCards, Pill } from '../ui/primitives';
+import { Button, ChoiceGroup, Field, INPUT, Notice, OptionCards, Pill } from '../ui/primitives';
 import type { MailingList } from './ListsView';
 
 /**
@@ -35,8 +35,58 @@ interface Estimate { reach: number; left_out: Array<{ reason: string; label: str
 
 const same = (a: Pick, b: Pick) => JSON.stringify({ ...a, label: undefined }) === JSON.stringify({ ...b, label: undefined });
 
+/** A pick as the product's assistant returns it, given the label the admin will see on its chip. */
+function asPick(raw: unknown): Pick | null {
+  const t = (raw ?? {}) as Record<string, unknown>;
+  const label = typeof t.name === 'string' && t.name !== '' ? t.name : undefined;
+  if (t.type === 'segment' && typeof t.segment === 'string') return { type: 'segment', segment: t.segment, label };
+  if (t.type === 'user' && typeof t.user_type === 'string' && (typeof t.user_id === 'string' || typeof t.user_id === 'number')) {
+    return { type: 'user', user_type: t.user_type, user_id: String(t.user_id), label };
+  }
+
+  return null;
+}
+
+/**
+ * "Who is it for?" in the admin's own words, read by the PRODUCT's assistant (2026-12-17): the picks land as chips the
+ * admin can change, and any name it could not match to a real person is listed, never guessed.
+ */
+function Describe({ onPicked }: { onPicked: (t: Target) => void }) {
+  const { describeAudience, words, onError } = useGrowth();
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [unresolved, setUnresolved] = useState<string[]>([]);
+
+  async function read() {
+    if (!describeAudience) return;
+    setBusy(true);
+    try {
+      const out = await describeAudience(text.trim());
+      const picks = (side: unknown[]) => side.map(asPick).filter((p): p is Pick => p !== null);
+      onPicked({ mode: out.target.mode, include: picks(out.target.include), exclude: picks(out.target.exclude) });
+      setUnresolved(out.unresolved);
+    } catch (e) {
+      onError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="gr-stack">
+      <Field label="Describe who it is for (optional)" hint={`${words.assistant} turns your words into the groups and people below, for you to check.`}>
+        {(id) => <textarea id={id} className={INPUT} rows={2} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} placeholder="All consultants, and Maria Garcia, but not the support team" />}
+      </Field>
+      <div><Button disabled={busy || text.trim().length < 3} onClick={() => void read()}>{busy ? 'Reading…' : `Ask ${words.assistant}`}</Button></div>
+      {unresolved.length > 0 ? (
+        <Notice>No one matched {unresolved.map((n) => `"${n}"`).join(', ')}. Find them by name below, or leave them out.</Notice>
+      ) : null}
+    </div>
+  );
+}
+
 export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: Target; onChange: (t: Target) => void; kind?: 'newsletter' | 'announcement' }) {
-  const { request, words } = useGrowth();
+  const { request, words, describeAudience } = useGrowth();
   const announcement = kind === 'announcement';
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupsDown, setGroupsDown] = useState<string | null>(null);
@@ -104,6 +154,7 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
 
   return (
     <div className="gr-stack">
+      {announcement && describeAudience ? <Describe onPicked={onChange} /> : null}
       <OptionCards<'all' | 'specific'>
         label="Who this reaches"
         value={value.mode}
