@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
+import { unwrap, type Envelope } from '../plan/types';
 import { Card, Empty, LoadError, Loading } from '../ui/primitives';
 import type { ResultsPeriod } from './types';
 
@@ -34,8 +35,21 @@ function day(iso: string): string {
  * question), and keeps its answer with the date. Honest about what it measures: whether the product's own site is
  * among the web results that searching assistants answer from, not what one assistant said.
  */
+/** How often "Check now" asks again while the searches run, and for how long at most (about four minutes). */
+const CHECK_POLL_MS = 3000;
+const CHECK_TRIES = 80;
+
 export function AiVisibilityPanel({ period }: { period: ResultsPeriod }) {
   const { request, onError, notify } = useGrowth();
+  // The panel may close while the searches run: stop asking then.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [data, setData] = useState<AiVisibilityData | null>(null);
   const [failed, setFailed] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -94,7 +108,16 @@ export function AiVisibilityPanel({ period }: { period: ResultsPeriod }) {
   const check = async () => {
     setBusy('check');
     try {
-      await request('POST', 'results/ai-visibility/check', {});
+      // The searches run in a queued job (paid calls never inside a request, 2026-12-18): the same ask answers
+      // `writing` until they are done, then the result once. Asking again never starts a second round of searches.
+      let res = await request<Envelope<{ writing?: boolean }>>('POST', 'results/ai-visibility/check', {});
+      for (let tries = 0; unwrap(res)?.writing === true; tries++) {
+        if (tries >= CHECK_TRIES) throw new Error('The check is taking longer than it should. Try again in a minute.');
+        if (!alive.current) return;
+        await new Promise((r) => setTimeout(r, CHECK_POLL_MS));
+        res = await request<Envelope<{ writing?: boolean }>>('POST', 'results/ai-visibility/check', {});
+      }
+      if (!alive.current) return;
       notify('Checked.');
       setReloadKey((k) => k + 1);
     } catch (e) {
