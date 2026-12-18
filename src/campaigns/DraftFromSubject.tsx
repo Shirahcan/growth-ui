@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from '../settings/SourceDialog';
@@ -17,8 +17,21 @@ import type { CampaignFlow } from './useCampaignFlow';
  * `draft.checks` ("VERIFY: ..." lines, a figure or a claim to confirm) are shown as "Before you send, check:". Dropping
  * them would send unchecked statements to every reader.
  */
+/** How often the step asks again while the service drafts, and for how long at most (about three and a half minutes). */
+const DRAFT_POLL_MS = 3000;
+const DRAFT_TRIES = 70;
+
 export function DraftFromSubject({ flow, label }: { flow: CampaignFlow; label: string }) {
   const { request, onError } = useGrowth();
+  // The step may close while the service is still drafting: stop asking then.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+
+    return () => {
+      alive.current = false;
+    };
+  }, []);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | null>(null);
   const [previous, setPrevious] = useState<string | null>(null);
@@ -35,9 +48,20 @@ export function DraftFromSubject({ flow, label }: { flow: CampaignFlow; label: s
     setBusy(true);
     setRefusal(null);
     try {
-      const out = unwrap(await request<Envelope<{ draft: { body_html: string; preheader: string; checks?: string[] } }>>('POST', 'campaigns/draft', {
-        subject: d.subject.trim(), kind: d.kind, topic: flow.topics.find((t) => t.key === d.topic)?.label ?? null, preheader: d.preheader.trim() || null,
-      })).draft;
+      // The service drafts in a queued job (AI never inside a request, 2026-12-18): the same ask answers `writing` until
+      // it is done, then the draft once. Asking again never starts a second model call.
+      const body = { subject: d.subject.trim(), kind: d.kind, topic: flow.topics.find((t) => t.key === d.topic)?.label ?? null, preheader: d.preheader.trim() || null };
+      type Answer = { draft: { body_html: string; preheader: string; checks?: string[] }; writing?: boolean };
+      let res = unwrap(await request<Envelope<Answer>>('POST', 'campaigns/draft', body));
+      for (let tries = 0; res.writing === true; tries++) {
+        if (tries >= DRAFT_TRIES || !alive.current) {
+          if (alive.current) throw new Error('Drafting it is taking longer than it should. Try again in a minute, or write it yourself.');
+          return;
+        }
+        await new Promise((r) => setTimeout(r, DRAFT_POLL_MS));
+        res = unwrap(await request<Envelope<Answer>>('POST', 'campaigns/draft', body));
+      }
+      const out = res.draft;
       setPrevious(hasBody ? d.bodyHtml : null);
       flow.set({ bodyHtml: out.body_html, preheader: out.preheader ?? d.preheader });
       setChecks((out.checks ?? []).map((c) => String(c).replace(/^\s*VERIFY:\s*/i, '').trim()).filter((c) => c !== ''));
