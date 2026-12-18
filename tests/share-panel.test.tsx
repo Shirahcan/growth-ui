@@ -38,6 +38,29 @@ describe('the share panel', () => {
     expect(screen.getByRole('button', { name: 'Write it again' })).toBeTruthy();
   });
 
+  it('keeps reading while the service writes the draft in the background, then says what landed (2026-12-18)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const writing = { ...piece('linkedin_post', false), writing: true };
+    const request = vi.fn()
+      .mockResolvedValueOnce(list(piece('linkedin_post', false)))
+      .mockResolvedValueOnce({ message: 'Writing it now.', data: { channel: writing } })
+      .mockResolvedValueOnce(list(writing))
+      .mockResolvedValue(list({ ...piece('linkedin_post', true, 90, { hook: 'Hello' }), writing: false, note: 'This is a plain version from the post\'s own words.' } as never));
+    mount(request);
+
+    await screen.findByRole('tab', { name: 'LinkedIn post' });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Draft with Porter' })); });
+    expect(screen.getByRole('button', { name: 'Writing…' })).toBeTruthy();
+
+    // Two reads later the draft has landed: the panel shows it, with the service's note.
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+    expect(await screen.findByText('This is a plain version from the post\'s own words.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Write it again' })).toBeTruthy();
+    expect(request.mock.calls.filter((c) => c[0] === 'POST')).toHaveLength(1);
+    vi.useRealTimers();
+  });
+
   it('shows an empty tab the product\'s example in its frame, switches between examples, and drafting replaces it (D2d)', async () => {
     const examples: ShareExample[] = [
       { key: 'li_post', channel: 'linkedin_post', label: 'CRS change', audience: 'Skilled workers', fields: { hook: 'If you checked your Express Entry score in October' } },

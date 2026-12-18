@@ -31,7 +31,16 @@ export interface ChannelPiece {
   checks: ChannelCheck;
   /** Whose picture it carries: the author's own choice, the post's cover, or none (growth-service, team ready P3). */
   picture_source?: 'chosen' | 'cover' | 'none';
+  /** A draft is being written in the background (growth-service DraftPostChannel, 2026-12-18): the panel keeps reading. */
+  writing?: boolean;
+  /** What the last draft had to say: a plain version from the post's own words, or why it could not be written. */
+  note?: string | null;
 }
+
+/** How often the panel reads again while a draft is being written. */
+export const WRITING_POLL_MS = 3000;
+
+const READY = 'Ready. Read it through, settle anything marked VERIFY, then copy it out.';
 
 /** A picture for a channel version: a public https address and its description. */
 export interface SharePicture {
@@ -91,7 +100,12 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
         if (!alive) return;
         const next: Partial<Record<Channel, ChannelPiece>> = {};
         for (const piece of unwrap(res).channels) next[piece.channel] = piece;
-        setPieces(next);
+        // A draft that was being written and has now landed says so: its note (a plain version, or why not), or ready.
+        setPieces((before) => {
+          const landed = CHANNELS.find((c) => before[c]?.writing === true && next[c]?.writing !== true);
+          if (landed) setMessage(next[landed]?.note || READY);
+          return next;
+        });
         setFailed(false);
       })
       .catch((e) => {
@@ -104,6 +118,16 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
       alive = false;
     };
   }, [request, onError, uuid, reads]);
+
+  // While a draft is being written in the background, read again until it lands (the request no longer waits for the
+  // model, 2026-12-18). A reload mid-draft finds it still writing and goes on reading.
+  const writingNow = CHANNELS.some((c) => pieces[c]?.writing === true);
+  useEffect(() => {
+    if (!writingNow) return;
+    const timer = setTimeout(() => setReads((n) => n + 1), WRITING_POLL_MS);
+
+    return () => clearTimeout(timer);
+  }, [writingNow, pieces]);
 
   const put = useCallback((piece: ChannelPiece) => setPieces((p) => ({ ...p, [piece.channel]: piece })), []);
 
@@ -120,7 +144,8 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
         }
         const res = await request<Envelope<{ channel: ChannelPiece }>>('POST', `blog/posts/${uuid}/channels/${channel}`, replace ? { replace: true } : {});
         put(unwrap(res).channel);
-        setMessage(res.message ?? '');
+        // Being written in the background: the panel reads again until it lands, and says so then.
+        setMessage(unwrap(res).channel.writing ? '' : res.message ?? '');
       } catch (e) {
         // A 409 carries the piece already saved (written by an earlier press whose answer never arrived): show it.
         const saved = (e as { response?: { status?: number; data?: { errors?: { channel?: ChannelPiece } } } })?.response;
@@ -181,5 +206,8 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
     [request, onError, uuid, put],
   );
 
-  return { pieces, failed, working, message, refusal, reload: useCallback(() => setReads((n) => n + 1), []), draft, save, markCopied, choosePicture };
+  // "Writing…" shows while the press is in flight AND while the service is still writing it in the background.
+  const writingChannel = CHANNELS.find((c) => pieces[c]?.writing === true) ?? null;
+
+  return { pieces, failed, working: working ?? writingChannel, message, refusal, reload: useCallback(() => setReads((n) => n + 1), []), draft, save, markCopied, choosePicture };
 }
