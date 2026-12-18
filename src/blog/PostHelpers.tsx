@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { Button, INPUT, Pill, copyText } from '../ui/primitives';
+
+/** How often a button asks again while the service writes, and for how long at most (about three and a half minutes). */
+const WRITING_POLL_MS = 3000;
+const WRITING_TRIES = 70;
 
 /** One thing a writing check found: the words it is about, and what to do. */
 export interface ProofreadIssue {
@@ -48,6 +52,27 @@ export function PostHelpers({ post, flush = nothingWaiting }: PostHelpersProps) 
   const [check, setCheck] = useState<{ message: string; issues: ProofreadIssue[] } | null>(null);
   const [refusal, setRefusal] = useState<{ message: string; checks: string[] } | null>(null);
 
+  // The service writes in a queued job (AI never inside a request, 2026-12-18): it answers `writing` until the work is
+  // done, then the answer once. Asking again is safe: it never starts a second model call while one runs.
+  const alive = useRef(true);
+  useEffect(() => {
+    alive.current = true;
+
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+
+  async function untilDone<T>(path: string): Promise<Envelope<T> | null> {
+    for (let tries = 0; tries < WRITING_TRIES; tries++) {
+      const res = await request<Envelope<T & { writing?: boolean }>>('POST', path, {});
+      if (unwrap(res)?.writing !== true) return res;
+      await new Promise((r) => setTimeout(r, WRITING_POLL_MS));
+      if (!alive.current) return null;
+    }
+    throw new Error('That is taking longer than it should. Try again in a minute.');
+  }
+
   async function ask(what: 'linkedin' | 'proofread') {
     setWorking(what);
     setRefusal(null);
@@ -58,10 +83,12 @@ export function PostHelpers({ post, flush = nothingWaiting }: PostHelpersProps) 
         return;
       }
       if (what === 'linkedin') {
-        const res = await request<Envelope<{ linkedin_text: string; ai_used: boolean }>>('POST', `blog/posts/${post.uuid}/linkedin`, {});
+        const res = await untilDone<{ linkedin_text: string; ai_used: boolean }>(`blog/posts/${post.uuid}/linkedin`);
+        if (!res) return;
         setLinkedin({ text: unwrap(res).linkedin_text, message: res.message ?? '' });
       } else {
-        const res = await request<Envelope<{ issues: ProofreadIssue[]; ai_used: boolean }>>('POST', `blog/posts/${post.uuid}/proofread`, {});
+        const res = await untilDone<{ issues: ProofreadIssue[]; ai_used: boolean }>(`blog/posts/${post.uuid}/proofread`);
+        if (!res) return;
         setCheck({ message: res.message ?? '', issues: unwrap(res).issues ?? [] });
       }
     } catch (e) {

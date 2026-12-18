@@ -61,6 +61,24 @@ describe('the post helpers', () => {
     expect(screen.getByText('Here is what I found.')).toBeTruthy();
   });
 
+  it('asks again while the service is still writing, and shows the answer when it is done (2026-12-18)', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const request = vi.fn()
+      .mockResolvedValueOnce({ message: 'Reading it through now.', data: { writing: true } })
+      .mockResolvedValueOnce({ message: 'Reading it through now.', data: { writing: true } })
+      .mockResolvedValueOnce({ message: 'I found nothing a reader would trip over.', data: { issues: [], ai_used: true } });
+    mount(request);
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Check the writing' })); });
+    expect(screen.getByRole('button', { name: 'Checking…' })).toBeTruthy();
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+    await act(async () => { await vi.advanceTimersByTimeAsync(3100); });
+
+    expect(await screen.findByText('I found nothing a reader would trip over.')).toBeTruthy();
+    expect(request).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
   it('a clean check says so in the service words, with no empty list', async () => {
     const request = vi.fn().mockResolvedValue({ message: 'I found nothing a reader would trip over.', data: { issues: [], ai_used: true } });
     mount(request);
