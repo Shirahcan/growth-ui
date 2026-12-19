@@ -184,6 +184,18 @@
 .gr-blog .gr-blog-author-bio { margin: 0.5rem 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--gr-ink, #1e293b); }
 .gr-blog-author-link { display: inline-block; margin-top: 0.5rem; font-size: 0.875rem; color: var(--gr-accent, #4361ee); text-decoration: none; outline: none; }
 .gr-blog-author-link:hover { text-decoration: underline; }
+.gr-blog-author-links { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.gr-blog-author-name a, .gr-blog-byline-author { color: inherit; text-decoration: none; outline: none; }
+.gr-blog-author-name a:hover, .gr-blog-byline-author:hover { color: var(--gr-accent, #4361ee); text-decoration: underline; }
+.gr-blog-author-name a:focus-visible, .gr-blog-byline-author:focus-visible { box-shadow: 0 0 0 2px var(--gr-accent, #4361ee); border-radius: 0.25rem; }
+
+/* An author's page: who they are, then their guides. */
+.gr-blog-author-page { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.5rem; margin-bottom: 3rem; max-width: 48rem; }
+.gr-blog-author-page-photo { flex: none; width: 7rem; height: 7rem; border-radius: 9999px; object-fit: cover; font-size: 2rem; }
+.gr-blog-author-page-words { flex: 1 1 18rem; min-width: 0; }
+.gr-blog .gr-blog-author-page-role { font-size: 1rem; font-weight: 600; color: var(--gr-accent, #4361ee); }
+.gr-blog .gr-blog-author-page-bio { margin-top: 0.5rem; font-size: 1.0625rem; line-height: 1.65; color: var(--gr-ink-soft, #334155); }
+.gr-blog .gr-blog-author-page-heading { margin-bottom: 1.5rem; }
 .gr-blog-questions { margin-top: 3rem; }
 .gr-blog .gr-blog-h { font-size: 1.5rem; line-height: 2rem; font-weight: 700; color: var(--gr-ink, #0f172a); }
 .gr-blog .gr-blog-questions dl { margin-top: 1rem; }

@@ -4,6 +4,7 @@ import { blogDate } from './dates';
 import {
   DEFAULT_PUBLIC_PATHS,
   DEFAULT_PUBLIC_WORDS,
+  authorPath,
   categoryPath,
   type PublicBlogAuthor,
   type PublicBlogPaths,
@@ -70,7 +71,7 @@ export function PublicPostArticle({ post, Link = Anchor, column = plainColumn, d
   const style: CSSProperties | undefined = theme ? themeStyle(theme) : undefined;
   const draws = design ? post.design_draws ?? null : null;
   const header = <PostHeader post={post} Link={Link} words={w} paths={paths} locale={locale} />;
-  const footer = <PostFooter post={post} Link={Link} words={w} draws={draws} signup={signup} ask={ask} after={after} />;
+  const footer = <PostFooter post={post} Link={Link} words={w} paths={paths} draws={draws} signup={signup} ask={ask} after={after} />;
 
   return (
     <article className="gr-blog gr-blog-article" style={style}>
@@ -91,11 +92,19 @@ export function PublicPostArticle({ post, Link = Anchor, column = plainColumn, d
 function PostHeader({ post, Link, words, paths, locale }: { post: PublicBlogPost; Link: PublicLink; words: PublicBlogWords; paths: PublicBlogPaths; locale: string }) {
   const published = blogDate(post.published_at, locale);
   const updated = blogDate(post.updated_at, locale);
-  const byline = [
-    post.author_name ? words.by(post.author?.role_line ? `${post.author_name}, ${post.author.role_line}` : post.author_name) : null,
+  const by = post.author_name ? words.by(post.author?.role_line ? `${post.author_name}, ${post.author.role_line}` : post.author_name) : null;
+  const dates = [
     published ? words.published(published) : null,
     updated && updated !== published ? words.updated(updated) : null,
   ].filter(Boolean).join(' · ');
+  // A listed author with a page: their part of the byline opens it (growth go-live phase 04).
+  // One text run per side of the link: adjacent text nodes would render with comment markers between them.
+  const byline = by && post.author?.slug ? (
+    <>
+      <Link href={authorPath(paths, post.author.slug)} className="gr-blog-byline-author">{by}</Link>
+      {dates ? ` · ${dates}` : null}
+    </>
+  ) : [by, dates].filter(Boolean).join(' · ') || null;
 
   return (
     <>
@@ -131,8 +140,8 @@ function PostHeader({ post, Link, words, paths, locale }: { post: PublicBlogPost
  * Who wrote it (owner 2026-12-19): the listed author's photo, name, role, bio and profile link, under the post. Shown only
  * when the author has more to say than the byline already does (a bio, a photo or a profile link).
  */
-function AuthorBox({ author, words }: { author: PublicBlogAuthor | null; words: PublicBlogWords }) {
-  if (!author || !(author.bio || author.photo_url || author.profile_url)) return null;
+function AuthorBox({ author, words, Link, paths }: { author: PublicBlogAuthor | null; words: PublicBlogWords; Link: PublicLink; paths: PublicBlogPaths }) {
+  if (!author || !(author.bio || author.photo_url || author.profile_url || author.slug)) return null;
 
   return (
     <section className="gr-blog-author" aria-labelledby="gr-blog-author">
@@ -143,19 +152,22 @@ function AuthorBox({ author, words }: { author: PublicBlogAuthor | null; words: 
           <img src={author.photo_url} alt={author.photo_alt ?? ''} className="gr-blog-author-photo" width={64} height={64} />
         ) : null}
         <div>
-          <p className="gr-blog-author-name">{author.name}</p>
+          <p className="gr-blog-author-name">{author.slug ? <Link href={authorPath(paths, author.slug)}>{author.name}</Link> : author.name}</p>
           {author.role_line ? <p className="gr-blog-author-role">{author.role_line}</p> : null}
           {author.bio ? <p className="gr-blog-author-bio">{author.bio}</p> : null}
-          {author.profile_url ? (
-            <a href={author.profile_url} target="_blank" rel="noopener noreferrer me" className="gr-blog-author-link">{words.authorProfile}</a>
-          ) : null}
+          <div className="gr-blog-author-links">
+            {author.slug ? <Link href={authorPath(paths, author.slug)} className="gr-blog-author-link">{words.morePosts(author.name)}</Link> : null}
+            {author.profile_url ? (
+              <a href={author.profile_url} target="_blank" rel="noopener noreferrer me" className="gr-blog-author-link">{words.authorProfile}</a>
+            ) : null}
+          </div>
         </div>
       </div>
     </section>
   );
 }
 
-function PostFooter({ post, Link, words, draws, signup, ask, after }: { post: PublicBlogPost; Link: PublicLink; words: PublicBlogWords; draws: PublicDesignDraws | null; signup?: ReactNode; ask?: ReactNode; after?: ReactNode }) {
+function PostFooter({ post, Link, words, paths, draws, signup, ask, after }: { post: PublicBlogPost; Link: PublicLink; words: PublicBlogWords; paths: PublicBlogPaths; draws: PublicDesignDraws | null; signup?: ReactNode; ask?: ReactNode; after?: ReactNode }) {
   const sources = draws?.sources ? [] : (post.sources ?? []).filter((s) => s.url && s.label);
   // The design's own FAQ, disclaimer and calls to action are already on the page; the questions still feed the
   // host's FAQ markup from `post.reader_questions`.
@@ -191,7 +203,7 @@ function PostFooter({ post, Link, words, draws, signup, ask, after }: { post: Pu
         </section>
       ) : null}
 
-      <AuthorBox author={post.author ?? null} words={words} />
+      <AuthorBox author={post.author ?? null} words={words} Link={Link} paths={paths} />
 
       {draws?.disclaimer ? null : <p className="gr-blog-disclaimer">{words.disclaimer}</p>}
 

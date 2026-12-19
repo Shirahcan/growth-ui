@@ -2,6 +2,7 @@ import type { ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import {
+  PublicBlogAuthorPage,
   PublicBlogList,
   PublicPostArticle,
   blogDateLine,
@@ -115,6 +116,23 @@ describe('a public post', () => {
 
     expect(out).not.toContain('nolabel.example');
     expect(out).toContain('href="/book"');
+  });
+
+  it('links a listed author with a page from the byline and the author box, and draws their page', () => {
+    const author = { slug: 'ada-okafor', name: 'Ada Okafor', role_line: 'RCIC', bio: 'Ada helps families.', photo_url: null, photo_alt: null, profile_url: null };
+    const out = html(<PublicPostArticle post={{ ...post, author_name: 'Ada Okafor', author }} />);
+
+    expect(out).toContain('<a href="/blog/author/ada-okafor" class="gr-blog-byline-author">By Ada Okafor, RCIC</a> · Published November 1, 2026');
+    expect(out).toContain('<p class="gr-blog-author-name"><a href="/blog/author/ada-okafor">Ada Okafor</a></p>');
+    expect(out).toContain('More from Ada Okafor');
+
+    const page = html(<PublicBlogAuthorPage author={author} posts={[card, { ...card, slug: 'second' }]} meta={{ current_page: 1, last_page: 2 }} basePath="/blog/author/ada-okafor" />);
+    expect(page).toContain('Ada helps families.');
+    expect(page).toContain('<h2 class="gr-blog-h gr-blog-author-page-heading">Guides by Ada Okafor</h2>');
+    expect(page).toContain('aria-hidden="true">AO</span>');
+    expect(page).not.toContain('gr-blog-lead'); // an author page is a plain grid
+    expect(page).not.toContain('<h1');
+    expect(page).toContain('href="/blog/author/ada-okafor?page=2"');
   });
 
   it('draws a designed post as header, the host design, footer; the body HTML is not drawn', () => {

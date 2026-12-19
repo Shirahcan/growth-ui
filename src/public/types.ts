@@ -35,6 +35,8 @@ export interface PublicBlogCover {
 }
 
 export interface PublicBlogCardAuthor {
+  /** The author's page (`{blog}/author/{slug}`); absent on a post published before authors had pages. */
+  slug?: string | null;
   name: string;
   photo_url: string | null;
   photo_alt: string | null;
@@ -80,6 +82,8 @@ export interface PublicDesignDraws {
 
 /** The post's listed author as published (owner 2026-12-19); null for a typed name or a post published before the list. */
 export interface PublicBlogAuthor {
+  /** The author's page (`{blog}/author/{slug}`); absent on a post published before authors had pages. */
+  slug?: string | null;
   name: string;
   role_line: string | null;
   bio: string | null;
@@ -134,6 +138,10 @@ export interface PublicBlogWords {
   updated: (date: string) => string;
   /** A card's reading time. */
   minutesRead: (minutes: number) => string;
+  /** An author page's heading over their posts. */
+  postsBy: (name: string) => string;
+  /** The author box's link to the author's page on this blog. */
+  morePosts: (name: string) => string;
   /** The label over the blog home's newest post. */
   latest: string;
   sources: string;
@@ -158,6 +166,8 @@ export const DEFAULT_PUBLIC_WORDS: PublicBlogWords = {
   published: (date) => `Published ${date}`,
   updated: (date) => `Updated ${date}`,
   minutesRead: (minutes) => `${minutes} min read`,
+  postsBy: (name) => `Guides by ${name}`,
+  morePosts: (name) => `More from ${name}`,
   latest: 'Latest',
   sources: 'Sources',
   questions: 'Questions readers ask',
@@ -178,4 +188,8 @@ export function postPath(paths: PublicBlogPaths, slug: string): string {
 
 export function categoryPath(paths: PublicBlogPaths, slug: string): string {
   return `${paths.blog}/category/${slug}`;
+}
+
+export function authorPath(paths: PublicBlogPaths, slug: string): string {
+  return `${paths.blog}/author/${slug}`;
 }

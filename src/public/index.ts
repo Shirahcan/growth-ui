@@ -7,6 +7,8 @@
 export { PublicBlogList, BlogCategoryRow, BlogCardGrid, BlogPager, BlogLeadStory, BlogCardCover, BlogCardByline } from './PublicBlogList';
 export type { PublicBlogListProps } from './PublicBlogList';
 export { PublicPostArticle } from './PublicPostArticle';
+export { PublicBlogAuthorPage } from './PublicBlogAuthorPage';
+export type { PublicBlogAuthorPageProps } from './PublicBlogAuthorPage';
 export type { PublicPostArticleProps, PublicPostColumn, PublicPostPart } from './PublicPostArticle';
 // G8b: a landing page with no design of its own (server-safe).
 export { PublicLandingFrame } from './PublicLandingFrame';
@@ -14,7 +16,7 @@ export type { PublicLandingFrameProps } from './PublicLandingFrame';
 export { blogDate, blogDateLine, blogPageHref, blogPageParam } from './dates';
 export { postHead, postJsonLd } from './postHead';
 export type { PostHead, PostHeadSite, PostHeadSource } from './postHead';
-export { DEFAULT_PUBLIC_PATHS, DEFAULT_PUBLIC_WORDS, categoryPath, postPath } from './types';
+export { DEFAULT_PUBLIC_PATHS, DEFAULT_PUBLIC_WORDS, authorPath, categoryPath, postPath } from './types';
 export type {
   BlogListMeta,
   PublicBlogCard,
