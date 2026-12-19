@@ -5,6 +5,7 @@ import {
   DEFAULT_PUBLIC_PATHS,
   DEFAULT_PUBLIC_WORDS,
   categoryPath,
+  type PublicBlogAuthor,
   type PublicBlogPaths,
   type PublicBlogPost,
   type PublicBlogWords,
@@ -91,7 +92,7 @@ function PostHeader({ post, Link, words, paths, locale }: { post: PublicBlogPost
   const published = blogDate(post.published_at, locale);
   const updated = blogDate(post.updated_at, locale);
   const byline = [
-    post.author_name ? words.by(post.author_name) : null,
+    post.author_name ? words.by(post.author?.role_line ? `${post.author_name}, ${post.author.role_line}` : post.author_name) : null,
     published ? words.published(published) : null,
     updated && updated !== published ? words.updated(updated) : null,
   ].filter(Boolean).join(' · ');
@@ -123,6 +124,34 @@ function PostHeader({ post, Link, words, paths, locale }: { post: PublicBlogPost
         <div className="gr-prose" dangerouslySetInnerHTML={{ __html: post.body_html }} />
       ) : null}
     </>
+  );
+}
+
+/**
+ * Who wrote it (owner 2026-12-19): the listed author's photo, name, role, bio and profile link, under the post. Shown only
+ * when the author has more to say than the byline already does (a bio, a photo or a profile link).
+ */
+function AuthorBox({ author, words }: { author: PublicBlogAuthor | null; words: PublicBlogWords }) {
+  if (!author || !(author.bio || author.photo_url || author.profile_url)) return null;
+
+  return (
+    <section className="gr-blog-author" aria-labelledby="gr-blog-author">
+      <h2 id="gr-blog-author" className="gr-blog-h-small">{words.aboutAuthor}</h2>
+      <div className="gr-blog-author-card">
+        {author.photo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture, as shared.
+          <img src={author.photo_url} alt={author.photo_alt ?? ''} className="gr-blog-author-photo" width={64} height={64} />
+        ) : null}
+        <div>
+          <p className="gr-blog-author-name">{author.name}</p>
+          {author.role_line ? <p className="gr-blog-author-role">{author.role_line}</p> : null}
+          {author.bio ? <p className="gr-blog-author-bio">{author.bio}</p> : null}
+          {author.profile_url ? (
+            <a href={author.profile_url} target="_blank" rel="noopener noreferrer me" className="gr-blog-author-link">{words.authorProfile}</a>
+          ) : null}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -161,6 +190,8 @@ function PostFooter({ post, Link, words, draws, signup, ask, after }: { post: Pu
           </dl>
         </section>
       ) : null}
+
+      <AuthorBox author={post.author ?? null} words={words} />
 
       {draws?.disclaimer ? null : <p className="gr-blog-disclaimer">{words.disclaimer}</p>}
 

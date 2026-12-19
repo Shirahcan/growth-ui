@@ -83,6 +83,9 @@ export { CtaEditor, CtaPreview, bodyFrom as ctaBodyFrom, draftFrom as ctaDraftFr
 export type { CtaDraft } from './blog/CtaEditor';
 export { StoryBank } from './blog/StoryBank';
 export { BlogCategories, categoryBodyFrom, categoryDraftFrom, slugFrom } from './blog/BlogCategories';
+export { BlogAuthors } from './blog/BlogAuthors';
+export { AuthorEditor, authorBodyFrom, authorDraftFrom } from './blog/AuthorEditor';
+export type { AuthorDraft } from './blog/AuthorEditor';
 export { BlogPosts, postDate, postStatus, postTemplate, postsPath } from './blog/BlogPosts';
 // The search panel's general pieces (2026-11-18): context-free, for any SEO panel (a site page's too).
 export { LengthMeter, MeteredField, SearchResultPreview, SettingSwitch, SharePreviewCard } from './blog/seo/SeoPieces';
@@ -127,7 +130,7 @@ export type { CreatePostStep, CreatePostStepsOptions } from './blog/CreatePostSt
 export { useCreatePostFlow } from './blog/useCreatePostFlow';
 export type { CreatePostDraft, CreatePostFlow, CreatePostFlowOptions, PostTemplate } from './blog/useCreatePostFlow';
 export { CTA_ACTIONS, CTA_STAGES, CTA_VARIANTS, CONSENT_METHODS } from './blog/types';
-export type { BlogCategory, BlogCtaKind, BlogPageWidth, BlogPostDetail, BlogPostReach, BlogPostStatus, BlogPostSummary, PostFact, PostFieldsDraft, PostReadinessCheck, ReaderQuestion, CtaActionKind, CtaItem, CtaStage, CtaVariant, ConsentMethod, Story, StoryStatus } from './blog/types';
+export type { BlogAuthor, BlogAuthorProfile, BlogCategory, BlogCtaKind, BlogPageWidth, BlogPostDetail, BlogPostReach, BlogPostStatus, BlogPostSummary, PostFact, PostFieldsDraft, PostReadinessCheck, ReaderQuestion, CtaActionKind, CtaItem, CtaStage, CtaVariant, ConsentMethod, Story, StoryStatus } from './blog/types';
 
 // The public blog's reading features (S8b-1): client components, so they live in the root ('use client') bundle.
 // The reader-facing list and post are in `./public` (server-safe).

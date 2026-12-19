@@ -31,6 +31,8 @@ export interface PostHeadSource {
   meta_title?: string | null;
   meta_description?: string | null;
   author_name: string | null;
+  /** The listed author's profile (owner 2026-12-19): the article's author as a full Person. */
+  author?: { name: string; role_line?: string | null; bio?: string | null; photo_url?: string | null; profile_url?: string | null } | null;
   published_at: string | null;
   updated_at: string | null;
   category: { slug: string; name: string } | null;
@@ -62,6 +64,28 @@ export interface PostHead {
 
 function joinUrl(origin: string, path: string): string {
   return `${origin.replace(/\/+$/, '')}/${path.replace(/^\/+/, '')}`;
+}
+
+/**
+ * The article's author as search engines read it (owner 2026-12-19): the name, and for a listed author the role as their
+ * job title, the bio, the photo and the profile link (`url` and `sameAs`, the signal that ties the byline to a real person).
+ */
+function authorPerson(post: PostHeadSource): Record<string, unknown> {
+  const a = post.author ?? null;
+  const text = (v: string | null | undefined) => (typeof v === 'string' && v.trim() !== '' ? v.trim() : null);
+  const role = text(a?.role_line);
+  const bio = text(a?.bio);
+  const photo = text(a?.photo_url);
+  const profile = text(a?.profile_url);
+
+  return {
+    '@type': 'Person',
+    name: post.author_name,
+    ...(role ? { jobTitle: role } : {}),
+    ...(bio ? { description: bio } : {}),
+    ...(photo ? { image: photo } : {}),
+    ...(profile ? { url: profile, sameAs: [profile] } : {}),
+  };
 }
 
 /** The post's title as search shows it, with a trailing " | {site}" taken off (some search titles carry it already). */
@@ -131,7 +155,7 @@ export function postJsonLd(post: PostHeadSource, site: PostHeadSite, fallbackIma
       ...(image ? { image } : {}),
       ...(post.published_at ? { datePublished: post.published_at } : {}),
       ...((post.updated_at ?? post.published_at) ? { dateModified: post.updated_at ?? post.published_at } : {}),
-      author: post.author_name ? { '@type': 'Person', name: post.author_name } : publisher,
+      author: post.author_name ? authorPerson(post) : publisher,
       publisher,
       ...(site.language ? { inLanguage: site.language } : {}),
       mainEntityOfPage: head.canonical,

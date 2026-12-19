@@ -113,6 +113,15 @@
 .gr-blog-sources li + li { margin-top: 0.25rem; }
 .gr-blog-sources a { color: var(--gr-accent, #4361ee); text-decoration: none; text-underline-offset: 2px; outline: none; }
 .gr-blog-sources a:hover { text-decoration: underline; }
+/* Who wrote it (owner 2026-12-19): photo, name, role, bio, profile link. */
+.gr-blog-author { margin-top: 2.5rem; }
+.gr-blog-author-card { display: flex; align-items: flex-start; gap: 1rem; margin-top: 0.75rem; padding: 1rem; border: 1px solid var(--gr-border, #e2e8f0); border-radius: 1rem; }
+.gr-blog-author-photo { flex: none; width: 4rem; height: 4rem; border-radius: 9999px; object-fit: cover; }
+.gr-blog .gr-blog-author-name { margin: 0; font-weight: 700; color: var(--gr-ink, #0f172a); }
+.gr-blog .gr-blog-author-role { margin: 0.125rem 0 0; font-size: 0.875rem; color: var(--gr-ink-muted, #475569); }
+.gr-blog .gr-blog-author-bio { margin: 0.5rem 0 0; font-size: 0.9375rem; line-height: 1.5; color: var(--gr-ink, #1e293b); }
+.gr-blog-author-link { display: inline-block; margin-top: 0.5rem; font-size: 0.875rem; color: var(--gr-accent, #4361ee); text-decoration: none; outline: none; }
+.gr-blog-author-link:hover { text-decoration: underline; }
 .gr-blog-questions { margin-top: 3rem; }
 .gr-blog .gr-blog-h { font-size: 1.5rem; line-height: 2rem; font-weight: 700; color: var(--gr-ink, #0f172a); }
 .gr-blog .gr-blog-questions dl { margin-top: 1rem; }

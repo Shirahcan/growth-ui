@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { Button, Card, ChoiceGroup, Dialog, Empty, Field, INPUT, Kebab, LoadError, Loading, Notice, Pill, copyText } from '../ui/primitives';
+import { BlogAuthors } from './BlogAuthors';
 import { BlogCategories } from './BlogCategories';
+import type { SharePictureSource } from './share/SharePicturePicker';
 import { seoScoreColor } from './PostSeoPanel';
 import type { BlogCategory, BlogPostReach, BlogPostSummary } from './types';
 
@@ -99,6 +101,13 @@ export interface BlogPostsProps {
   onSaveAsTemplate?: (post: BlogPostSummary) => void;
   /** The post's stats page (2026-12-16; the host's, behind its gate). Absent: no "Stats" item. */
   onStats?: (post: BlogPostSummary) => void;
+  /**
+   * The product's author list (owner 2026-12-19): true shows "Manage authors" beside the categories. The host's gate;
+   * absent or false keeps the list hidden (a post's author is then typed, as before).
+   */
+  authorsOn?: boolean;
+  /** Where an author's photo comes from (the host's picture library). Absent: a secure address is typed. */
+  pictures?: SharePictureSource;
 }
 
 /**
@@ -109,7 +118,7 @@ export interface BlogPostsProps {
  * product's own figures, passed in by the host, because the service does not measure them. A post's address comes from
  * the service (`public_url`), never assembled here, so a product whose blog address is not set yet shows no link at all.
  */
-export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate, onStats }: BlogPostsProps) {
+export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate, onStats, authorsOn = false, pictures }: BlogPostsProps) {
   const { request, notify, onError, canEdit, Link } = useGrowth();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [category, setCategory] = useState<number | ''>('');
@@ -120,6 +129,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
   const [reloadKey, setReloadKey] = useState(0);
   const [deleting, setDeleting] = useState<BlogPostSummary | null>(null);
   const [managing, setManaging] = useState(false);
+  const [managingAuthors, setManagingAuthors] = useState(false);
   const [asked, setAsked] = useState<Record<string, BlogPostReach> | undefined>(undefined);
   // `passes`: each post's own pass mark (a template may set its own); `pass` is the product's, for an older service.
   const [scores, setScores] = useState<{ scores: Record<string, number>; pass: number | null; passes: Record<string, number>; settled: boolean }>({ scores: {}, pass: null, passes: {}, settled: false });
@@ -243,6 +253,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
             )}
           </Field>
           <Button onClick={() => setManaging(true)}>{canEdit ? 'Manage categories' : 'See categories'}</Button>
+          {authorsOn ? <Button onClick={() => setManagingAuthors(true)}>{canEdit ? 'Manage authors' : 'See authors'}</Button> : null}
         </div>
         <ChoiceGroup<StatusFilter> label="Which posts" value={status} options={STATUS_FILTERS} onChange={setStatus} />
 
@@ -346,6 +357,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
       ) : null}
 
       {managing ? <BlogCategories onClose={() => setManaging(false)} onChanged={reload} /> : null}
+      {managingAuthors ? <BlogAuthors onClose={() => setManagingAuthors(false)} onChanged={reload} pictures={pictures} /> : null}
     </Card>
   );
 }

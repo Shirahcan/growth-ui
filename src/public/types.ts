@@ -60,7 +60,18 @@ export interface PublicDesignDraws {
   sources?: boolean;
 }
 
+/** The post's listed author as published (owner 2026-12-19); null for a typed name or a post published before the list. */
+export interface PublicBlogAuthor {
+  name: string;
+  role_line: string | null;
+  bio: string | null;
+  photo_url: string | null;
+  photo_alt: string | null;
+  profile_url: string | null;
+}
+
 export interface PublicBlogPost extends PublicBlogCard {
+  author?: PublicBlogAuthor | null;
   body_format: 'html' | 'pml' | string;
   /** Sanitised when it was saved; drawn as it is, never re-cleaned into a different shape. */
   body_html: string | null;
@@ -98,6 +109,9 @@ export interface PublicBlogWords {
   /** On a card the reader already opened (the host's read markers set `data-read="true"`). */
   read: string;
   by: (name: string) => string;
+  /** The author box under the post: its heading and the profile link's words. */
+  aboutAuthor: string;
+  authorProfile: string;
   published: (date: string) => string;
   updated: (date: string) => string;
   sources: string;
@@ -117,6 +131,8 @@ export const DEFAULT_PUBLIC_WORDS: PublicBlogWords = {
   pageOf: (page, last) => `Page ${page} of ${last}`,
   read: 'Read',
   by: (name) => `By ${name}`,
+  aboutAuthor: 'About the author',
+  authorProfile: 'View profile',
   published: (date) => `Published ${date}`,
   updated: (date) => `Updated ${date}`,
   sources: 'Sources',

@@ -104,6 +104,18 @@ describe('a public post', () => {
     expect(out).toContain('Questions readers ask');
   });
 
+  it('a listed author shows their role in the byline and an author box under the post; a typed name shows neither', () => {
+    const withAuthor = html(<PublicPostArticle post={{ ...post, author: { name: 'Lara Taj', role_line: 'RCIC', bio: 'Lara files study permits.', photo_url: 'https://p.example/l.jpg', photo_alt: 'Lara', profile_url: 'https://www.linkedin.com/in/lara' } }} />);
+    expect(withAuthor).toContain('By Lara Taj, RCIC');
+    expect(withAuthor).toContain('About the author');
+    expect(withAuthor).toContain('Lara files study permits.');
+    expect(withAuthor).toContain('href="https://www.linkedin.com/in/lara"');
+
+    const typed = html(<PublicPostArticle post={post} />);
+    expect(typed).toContain('By Lara Taj');
+    expect(typed).not.toContain('About the author');
+  });
+
   it('never draws a piece the design draws itself: one title and h1, one FAQ, one disclaimer, one call to action', () => {
     const column: PublicPostColumn = (part, children) => <section data-part={part}>{children}</section>;
     const guide: PublicBlogPost = { ...post, body_format: 'pml', design_draws: { header: true, questions: true, disclaimer: true, cta: true } };

@@ -81,6 +81,30 @@ export interface BlogCategory {
   updated_at: string | null;
 }
 
+/** What readers and search engines see of an author (owner 2026-12-19): a post's byline, author box and structured data. */
+export interface BlogAuthorProfile {
+  id: number;
+  name: string;
+  /** "RCIC, licence R512345": beside the name, and the author's job title in the article's structured data. */
+  role_line: string | null;
+  bio: string | null;
+  photo_url: string | null;
+  photo_alt: string | null;
+  /** The author's own page elsewhere (LinkedIn, the regulator's register). */
+  profile_url: string | null;
+}
+
+/** One of the product's blog authors, as the "Manage authors" list shows it. Not tied to a platform user. */
+export interface BlogAuthor extends BlogAuthorProfile {
+  /** A new post starts with this author. One at most. */
+  is_default: boolean;
+  sort: number;
+  /** Hidden from the picker; the posts that name them keep them. */
+  archived: boolean;
+  posts: number;
+  updated_at: string | null;
+}
+
 export type BlogPostStatus = 'draft' | 'scheduled' | 'published' | 'unpublished';
 
 /** A post in the blog list as growth-service answers it (blog on growth-service S2b, v0.39.0; public_url from v0.40.0). */
