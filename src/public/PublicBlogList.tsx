@@ -154,9 +154,11 @@ export function BlogCardCover({ post, eager = false }: { post: PublicBlogCard; e
     );
   }
 
+  const category = post.category?.name?.trim();
+
   return (
-    <div className="gr-blog-cover gr-blog-cover-drawn" aria-hidden="true">
-      <span className="gr-blog-cover-word">{post.category?.name ?? post.title}</span>
+    <div className={`gr-blog-cover gr-blog-cover-drawn${category ? '' : ' gr-blog-cover-mark'}`} aria-hidden="true">
+      <span className="gr-blog-cover-word">{category || post.title.trim().charAt(0).toUpperCase()}</span>
     </div>
   );
 }
