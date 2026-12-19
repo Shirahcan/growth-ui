@@ -33,6 +33,7 @@ const COLOUR_FIELDS: Array<{ key: keyof BrandKitColours; label: string }> = [
 
 // The contact details (growth templates mirror B3b): each fills its `{{token}}` in a newsletter.
 const CONTACT_FIELDS: Array<{ key: keyof BrandKitContact; label: string; hint: string }> = [
+  { key: 'match_url', label: 'Main call-to-action link (https)', hint: 'Fills {{match_url}}: the "Get matched" button in the stock newsletters.' },
   { key: 'city', label: 'City', hint: 'Fills {{city}}, for example Toronto.' },
   { key: 'phone', label: 'Phone', hint: 'Fills {{phone}}.' },
   { key: 'review_url', label: 'Google review link (https)', hint: 'Fills {{review_url}}.' },

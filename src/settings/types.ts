@@ -51,6 +51,8 @@ export interface BrandKitContact {
   instagram_url: string | null;
   review_url: string | null;
   maps_url: string | null;
+  /** The product's main call to action (the stock newsletters' "Get matched" button). Older services omit it. */
+  match_url?: string | null;
 }
 
 /** A product's brand kit on growth-service (G2e): unset is null and listed in `missing`, never defaulted. */
