@@ -18,8 +18,26 @@ export interface PublicBlogCard {
   category: PublicBlogCategory | null;
   audience?: string | null;
   author_name: string | null;
+  /** The post's picture. A card without one draws a cover of its own, never an empty frame. */
+  cover?: PublicBlogCover | null;
+  /** A listed author's face for the card; a typed name has none. */
+  author?: PublicBlogCardAuthor | null;
+  /** Minutes to read, when the post has words to count. */
+  reading_minutes?: number | null;
   published_at: string | null;
   updated_at: string | null;
+}
+
+export interface PublicBlogCover {
+  media: string;
+  alt?: string | null;
+  caption?: string | null;
+}
+
+export interface PublicBlogCardAuthor {
+  name: string;
+  photo_url: string | null;
+  photo_alt: string | null;
 }
 
 export interface BlogListMeta {
@@ -114,6 +132,10 @@ export interface PublicBlogWords {
   authorProfile: string;
   published: (date: string) => string;
   updated: (date: string) => string;
+  /** A card's reading time. */
+  minutesRead: (minutes: number) => string;
+  /** The label over the blog home's newest post. */
+  latest: string;
   sources: string;
   questions: string;
   disclaimer: string;
@@ -135,6 +157,8 @@ export const DEFAULT_PUBLIC_WORDS: PublicBlogWords = {
   authorProfile: 'View profile',
   published: (date) => `Published ${date}`,
   updated: (date) => `Updated ${date}`,
+  minutesRead: (minutes) => `${minutes} min read`,
+  latest: 'Latest',
   sources: 'Sources',
   questions: 'Questions readers ask',
   disclaimer: 'General information, not professional advice. Your situation may differ.',

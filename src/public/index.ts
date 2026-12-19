@@ -4,7 +4,7 @@
  * 'use client' module would hand a server component client references, and a function cannot cross that line.
  * Nothing here holds state or reads a provider.
  */
-export { PublicBlogList, BlogCategoryRow, BlogCardGrid, BlogPager } from './PublicBlogList';
+export { PublicBlogList, BlogCategoryRow, BlogCardGrid, BlogPager, BlogLeadStory, BlogCardCover, BlogCardByline } from './PublicBlogList';
 export type { PublicBlogListProps } from './PublicBlogList';
 export { PublicPostArticle } from './PublicPostArticle';
 export type { PublicPostArticleProps, PublicPostColumn, PublicPostPart } from './PublicPostArticle';
@@ -18,6 +18,8 @@ export { DEFAULT_PUBLIC_PATHS, DEFAULT_PUBLIC_WORDS, categoryPath, postPath } fr
 export type {
   BlogListMeta,
   PublicBlogCard,
+  PublicBlogCardAuthor,
+  PublicBlogCover,
   PublicBlogCategory,
   PublicBlogCta,
   PublicBlogPaths,

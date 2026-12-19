@@ -39,20 +39,30 @@ export interface PublicBlogListProps {
   theme?: Partial<GrowthTheme>;
   /** Drawn when the list is empty, in the grid's place. */
   empty?: ReactNode;
+  /** The newest post leads the blog home's first page, wide (default on). */
+  lead?: boolean;
 }
 
 const Anchor: PublicLink = ({ href, className, children, rel, 'aria-current': current }) => (
   <a href={href} className={className} rel={rel} aria-current={current}>{children}</a>
 );
 
-export function PublicBlogList({ posts, categories, active, meta, basePath, Link = Anchor, words, paths = DEFAULT_PUBLIC_PATHS, locale = 'en-CA', theme, empty }: PublicBlogListProps) {
+export function PublicBlogList({ posts, categories, active, meta, basePath, Link = Anchor, words, paths = DEFAULT_PUBLIC_PATHS, locale = 'en-CA', theme, empty, lead = true }: PublicBlogListProps) {
   const w = { ...DEFAULT_PUBLIC_WORDS, ...(words ?? {}) };
   const style: CSSProperties | undefined = theme ? themeStyle(theme) : undefined;
+  // The newest post leads the blog home's first page; a category page and later pages are a plain grid.
+  const leading = lead && active === null && meta.current_page <= 1 && posts.length > 1 ? posts[0] : null;
+  const rest = leading ? posts.slice(1) : posts;
 
   return (
     <div className="gr-blog" style={style}>
       <BlogCategoryRow categories={categories} active={active} Link={Link} words={w} paths={paths} />
-      {posts.length === 0 && empty ? empty : <BlogCardGrid posts={posts} Link={Link} words={w} paths={paths} locale={locale} />}
+      {posts.length === 0 && empty ? empty : (
+        <>
+          {leading ? <BlogLeadStory post={leading} Link={Link} words={w} paths={paths} locale={locale} /> : null}
+          <BlogCardGrid posts={rest} Link={Link} words={w} paths={paths} locale={locale} />
+        </>
+      )}
       <BlogPager meta={meta} basePath={basePath} Link={Link} words={w} />
     </div>
   );
@@ -81,25 +91,104 @@ export function BlogCategoryRow({ categories, active, Link, words, paths }: Part
   );
 }
 
+type CardParts = Parts & { paths: PublicBlogPaths; locale: string };
+
+/**
+ * The blog home's newest post, wide: the picture on one side, the words on the other (owner 2026-12-19: the list was
+ * "too anemic, missing cover photos"). Its picture loads eagerly, it is the page's largest paint.
+ */
+export function BlogLeadStory({ post, Link, words, paths, locale }: CardParts & { post: PublicBlogCard }) {
+  return (
+    <article data-blog-slug={post.slug} className="gr-blog-card gr-blog-lead">
+      <BlogCardCover post={post} eager />
+      <div className="gr-blog-lead-words">
+        <p className="gr-blog-lead-label">
+          {words.latest}
+          {post.category ? <span className="gr-blog-lead-category">{post.category.name}</span> : null}
+        </p>
+        <h2 className="gr-blog-card-title gr-blog-lead-title">
+          <Link href={postPath(paths, post.slug)}>{post.title}</Link>
+        </h2>
+        <p className="gr-blog-card-answer gr-blog-lead-answer">{post.answer}</p>
+        <BlogCardByline post={post} words={words} locale={locale} />
+      </div>
+      <span className="gr-blog-read">{words.read}</span>
+    </article>
+  );
+}
+
 /** Three across from a laptop up, four only once the column itself is wide; 12 a page fills both evenly. */
-export function BlogCardGrid({ posts, Link, words, paths, locale }: Parts & { posts: PublicBlogCard[]; paths: PublicBlogPaths; locale: string }) {
+export function BlogCardGrid({ posts, Link, words, paths, locale }: CardParts & { posts: PublicBlogCard[] }) {
+  if (posts.length === 0) return null;
+
   return (
     <ul className="gr-blog-grid">
       {posts.map((post) => (
         <li key={post.slug} data-blog-slug={post.slug} className="gr-blog-card">
+          <BlogCardCover post={post} />
           <span className="gr-blog-read">{words.read}</span>
           {post.category ? <p className="gr-blog-card-category">{post.category.name}</p> : null}
           <h2 className="gr-blog-card-title">
             <Link href={postPath(paths, post.slug)}>{post.title}</Link>
           </h2>
           <p className="gr-blog-card-answer">{post.answer}</p>
-          <p className="gr-blog-card-meta">
-            {[post.author_name, blogDateLine(post, words.updated, locale)].filter(Boolean).join(' · ')}
-          </p>
+          <BlogCardByline post={post} words={words} locale={locale} />
         </li>
       ))}
     </ul>
   );
+}
+
+/**
+ * The card's picture, in a fixed frame so the page never jumps as pictures arrive. A post without one gets a drawn
+ * cover (its category set large on the accent tint), never an empty frame. Decorative: the title names the post.
+ */
+export function BlogCardCover({ post, eager = false }: { post: PublicBlogCard; eager?: boolean }) {
+  const media = post.cover?.media?.trim();
+  if (media) {
+    return (
+      <div className="gr-blog-cover">
+        {/* eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture. */}
+        <img src={media} alt={post.cover?.alt ?? ''} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="gr-blog-cover gr-blog-cover-drawn" aria-hidden="true">
+      <span className="gr-blog-cover-word">{post.category?.name ?? post.title}</span>
+    </div>
+  );
+}
+
+/** Who wrote it (with their face when listed), when, and how long a read. */
+export function BlogCardByline({ post, words, locale }: { post: PublicBlogCard; words: PublicBlogWords; locale: string }) {
+  const name = post.author?.name ?? post.author_name ?? '';
+  const date = blogDateLine(post, words.updated, locale);
+  const minutes = post.reading_minutes && post.reading_minutes > 0 ? words.minutesRead(post.reading_minutes) : null;
+
+  return (
+    <div className="gr-blog-card-byline">
+      {name ? <BlogAvatar name={name} photo={post.author?.photo_url ?? null} alt={post.author?.photo_alt ?? ''} /> : null}
+      <div className="gr-blog-card-byline-words">
+        {name ? <p className="gr-blog-card-author">{name}</p> : null}
+        <p className="gr-blog-card-meta">
+          {date ? <span>{date}</span> : null}
+          {minutes ? <span>{minutes}</span> : null}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function BlogAvatar({ name, photo, alt }: { name: string; photo: string | null; alt: string }) {
+  if (photo) {
+    // eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture.
+    return <img className="gr-blog-avatar" src={photo} alt={alt} loading="lazy" decoding="async" width={36} height={36} />;
+  }
+  const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('');
+
+  return <span className="gr-blog-avatar gr-blog-avatar-initials" aria-hidden="true">{initials}</span>;
 }
 
 export function BlogPager({ meta, basePath, Link, words }: Parts & { meta: BlogListMeta; basePath: string }) {

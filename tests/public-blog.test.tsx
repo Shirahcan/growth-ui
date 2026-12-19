@@ -23,7 +23,7 @@ const card: PublicBlogCard = {
   published_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-12T09:00:00Z',
 };
 const post: PublicBlogPost = {
-  ...card, body_format: 'html', body_html: '<h2>How it is scored</h2><p>Age, <strong>language</strong>, education.</p>',
+  ...card, author: null, body_format: 'html', body_html: '<h2>How it is scored</h2><p>Age, <strong>language</strong>, education.</p>',
   reader_questions: [{ q: 'Can my score change?', a: 'Yes, when your profile does.' }],
   sources: [{ label: 'IRCC: CRS criteria', url: 'https://www.canada.ca/crs' }, { label: '', url: 'https://nolabel.example' }],
   cta: { kind: 'book', label: 'Book a consultation', url: '/book' },
@@ -43,7 +43,9 @@ describe('the public blog list', () => {
     expect(out).toMatch(/<a data-host-link="true" href="\/blog\/category\/express-entry" class="gr-blog-pill gr-blog-pill-on">Express Entry<\/a>/);
     expect(out).toContain('data-blog-slug="crs-explained"');
     expect(out).toContain('href="/blog/crs-explained"');
-    expect(out).toContain('Lara Taj · Updated November 12, 2026');
+    expect(out).toContain('<p class="gr-blog-card-author">Lara Taj</p>');
+    expect(out).toContain('<span>Updated November 12, 2026</span>');
+    expect(out).not.toContain('gr-blog-lead'); // a category page is a plain grid
     expect(out).toContain('href="/blog/category/express-entry"');
     expect(out).toContain('href="/blog/category/express-entry?page=3"');
     expect(out).toContain('Page 2 of 3');
@@ -59,6 +61,32 @@ describe('the public blog list', () => {
     expect(out).toContain('Seen');
     expect(out).not.toContain('Blog categories');
     expect(out).not.toContain('gr-blog-pager');
+  });
+
+  it('leads the home with the newest post, gives every card a picture or a drawn cover, the author face and a reading time', () => {
+    const pictured: PublicBlogCard = {
+      ...card, slug: 'lmia-wages', title: 'LMIA wages', cover: { media: 'https://cdn.example/c.jpg', alt: 'A farm' },
+      author: { name: 'Ada Okafor', photo_url: 'https://cdn.example/ada.jpg', photo_alt: 'Ada' }, reading_minutes: 4,
+    };
+    const bare: PublicBlogCard = { ...card, slug: 'no-picture', reading_minutes: null };
+    const out = html(<PublicBlogList posts={[pictured, bare]} categories={[]} active={null} meta={{ current_page: 1, last_page: 1 }} basePath="/blog" />);
+
+    // The newest leads, wide, and its picture is the page's first paint.
+    expect(out).toMatch(/<article data-blog-slug="lmia-wages" class="gr-blog-card gr-blog-lead">/);
+    expect(out).toContain('<img src="https://cdn.example/c.jpg" alt="A farm" loading="eager"');
+    expect(out).toContain('<p class="gr-blog-lead-label">Latest');
+    expect(out).toContain('<img class="gr-blog-avatar" src="https://cdn.example/ada.jpg" alt="Ada"');
+    expect(out).toContain('<span>4 min read</span>');
+
+    // A post without a picture gets a drawn cover (decorative), and a typed name gets initials, never an empty frame.
+    expect(out).toContain('<div class="gr-blog-cover gr-blog-cover-drawn" aria-hidden="true"><span class="gr-blog-cover-word">Express Entry</span></div>');
+    expect(out).toContain('<span class="gr-blog-avatar gr-blog-avatar-initials" aria-hidden="true">LT</span>');
+    expect(out.match(/min read/g)).toHaveLength(1);
+
+    // A later page has no lead.
+    const later = html(<PublicBlogList posts={[pictured, bare]} categories={[]} active={null} meta={{ current_page: 2, last_page: 2 }} basePath="/blog" />);
+    expect(later).not.toContain('gr-blog-lead');
+    expect(later).toContain('loading="lazy"');
   });
 
   it('draws the host empty state in place of an empty grid', () => {
