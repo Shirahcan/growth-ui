@@ -74,6 +74,27 @@ describe('the blog authors manager', () => {
     await waitFor(() => expect(request).toHaveBeenCalledWith('PUT', 'blog/authors/3', { is_default: true }));
   });
 
+  it('a photo is chosen from the library in an author’s words, every picture offered (it shows on our own pages)', async () => {
+    const request = vi.fn(async () => ({ data: { authors: [] } }));
+    const pictures = {
+      list: vi.fn(async () => [{ url: 'http://localhost:8050/media/face.jpg', alt: 'A face' }, { url: 'https://cdn.example/b.jpg', alt: 'Another' }]),
+    };
+    render(
+      <GrowthProvider product="portify" request={request as never} hrefFor={hrefFor as never} onError={vi.fn()} onNotice={vi.fn()} words={{ audiences: {}, product: 'Portify' }}>
+        <BlogAuthors onClose={vi.fn()} pictures={pictures} />
+      </GrowthProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an author' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a photo' }));
+
+    expect(await screen.findByText(/beside their name on every post they wrote/)).toBeTruthy();
+    expect(screen.queryByText(/this version only/)).toBeNull();
+    fireEvent.click(await screen.findByRole('listitem', { name: 'Use A face' }));
+    expect(await screen.findByRole('button', { name: 'Choose another photo' })).toBeTruthy();
+    expect(screen.getByLabelText('What the photo shows')).toHaveProperty('value', 'A face');
+  });
+
   it('shows the service refusal in place when an author posts name is deleted', async () => {
     const request = vi.fn(async (method: string) => {
       if (method === 'DELETE') throw refusal({ author: ['4 posts name this author. Archive the author instead: the posts keep them.'] });

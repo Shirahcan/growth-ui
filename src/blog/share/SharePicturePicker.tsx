@@ -13,11 +13,29 @@ export interface SharePictureSource {
 }
 
 /**
+ * What the picker says and offers. The defaults are a share version's; another caller (an author's photo) passes its
+ * own words, and `publicOnly: false` when the picture shows on the product's own pages rather than on another site.
+ */
+export interface PicturePickerCopy {
+  title: string;
+  description: string;
+  /** Offer only pictures with a public https address (an outside channel cannot show any other kind). */
+  publicOnly: boolean;
+}
+
+const SHARE_COPY: PicturePickerCopy = {
+  title: 'Choose a picture',
+  description: 'The picture that goes with this version only. The post keeps its own cover.',
+  publicOnly: true,
+};
+
+/**
  * "Choose a picture" (growth team ready P3, owner 2026-12-15): one channel version's own picture, from the library, in
  * place of the post's cover. Only pictures with a public https address are offered, because a channel cannot show any
- * other kind; the list says so rather than hiding why a picture is missing.
+ * other kind; the list says so rather than hiding why a picture is missing. An author's photo (2026-12-20) uses the same
+ * library with its own words, and every picture, since it shows on the product's own pages.
  */
-export function SharePicturePicker({ source, current, onChoose, onClose }: { source: SharePictureSource; current: string; onChoose: (picture: SharePicture) => void; onClose: () => void }) {
+export function SharePicturePicker({ source, current, onChoose, onClose, copy = SHARE_COPY }: { source: SharePictureSource; current: string; onChoose: (picture: SharePicture) => void; onClose: () => void; copy?: PicturePickerCopy }) {
   const { onError } = useGrowth();
   const [pictures, setPictures] = useState<SharePicture[] | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
@@ -53,13 +71,13 @@ export function SharePicturePicker({ source, current, onChoose, onClose }: { sou
     }
   }
 
-  const usable = (pictures ?? []).filter((p) => p.url.startsWith('https://'));
+  const usable = (pictures ?? []).filter((p) => !copy.publicOnly || p.url.startsWith('https://'));
   const hidden = (pictures ?? []).length - usable.length;
 
   return (
     <Dialog
-      title="Choose a picture"
-      description="The picture that goes with this version only. The post keeps its own cover."
+      title={copy.title}
+      description={copy.description}
       onClose={onClose}
       wide
       footer={

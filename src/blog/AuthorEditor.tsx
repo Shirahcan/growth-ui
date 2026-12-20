@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button, Dialog, Field, INPUT, Refusal } from '../ui/primitives';
-import { SharePicturePicker, type SharePictureSource } from './share/SharePicturePicker';
+import { SharePicturePicker, type PicturePickerCopy, type SharePictureSource } from './share/SharePicturePicker';
 import type { BlogAuthor } from './types';
 
 /** What the editor holds while an author is being added or changed. */
@@ -49,6 +49,13 @@ export function authorBodyFrom(d: AuthorDraft): Record<string, unknown> {
 
 const BIO_MAX = 1000;
 
+/** The picture library, in an author's own words (2026-12-20: it said "this version only", a share version's words). */
+const AUTHOR_PHOTO_COPY: PicturePickerCopy = {
+  title: 'Choose a photo',
+  description: 'Their photo, beside their name on every post they wrote and on their author page. A square photo looks best.',
+  publicOnly: false,
+};
+
 /**
  * The add / edit view of the authors dialog. Every field is what readers or search engines see: the name and role in
  * the byline, the bio and photo in the author box under the post, the profile link as the author's page. A photo comes
@@ -77,6 +84,7 @@ export function AuthorEditor({ draft, pictures, refused, saving, onChange, onBac
           set({ photo_url: p.url, photo_alt: draft.photo_alt.trim() !== '' ? draft.photo_alt : (p.alt ?? '') });
         }}
         onClose={() => setPicking(false)}
+        copy={AUTHOR_PHOTO_COPY}
       />
     );
   }
