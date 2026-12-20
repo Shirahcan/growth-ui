@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { themeStyle, type GrowthTheme } from '../theme';
 import { PublicBlogList } from './PublicBlogList';
+import { mediaAt } from './media';
 import {
   DEFAULT_PUBLIC_PATHS,
   DEFAULT_PUBLIC_WORDS,
@@ -46,7 +47,7 @@ export function PublicBlogAuthorPage({ author, posts, meta, basePath, Link = Anc
       <section className="gr-blog-author-page" aria-label={author.name}>
         {author.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture.
-          <img src={author.photo_url} alt={author.photo_alt ?? ''} className="gr-blog-author-page-photo" width={112} height={112} />
+          <img src={mediaAt(author.photo_url, 480)} alt={author.photo_alt ?? ''} className="gr-blog-author-page-photo" width={112} height={112} />
         ) : (
           <span className="gr-blog-author-page-photo gr-blog-avatar-initials" aria-hidden="true">
             {author.name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('')}

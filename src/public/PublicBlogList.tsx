@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { themeStyle, type GrowthTheme } from '../theme';
 import { blogDateLine, blogPageHref } from './dates';
+import { mediaAt, responsiveMedia } from './media';
 import {
   DEFAULT_PUBLIC_PATHS,
   DEFAULT_PUBLIC_WORDS,
@@ -143,13 +144,23 @@ export function BlogCardGrid({ posts, Link, words, paths, locale }: CardParts & 
  * The card's picture, in a fixed frame so the page never jumps as pictures arrive. A post without one gets a drawn
  * cover (its category set large on the accent tint), never an empty frame. Decorative: the title names the post.
  */
+/** How wide a cover is drawn: the lead story takes 3/5 of a 1280px column; a card a third of it, half, or all. */
+const LEAD_SIZES = '(min-width: 1024px) 760px, 100vw';
+const CARD_SIZES = '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw';
+
 export function BlogCardCover({ post, eager = false }: { post: PublicBlogCard; eager?: boolean }) {
   const media = post.cover?.media?.trim();
   if (media) {
     return (
       <div className="gr-blog-cover">
         {/* eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture. */}
-        <img src={media} alt={post.cover?.alt ?? ''} loading={eager ? 'eager' : 'lazy'} decoding="async" fetchPriority={eager ? 'high' : undefined} />
+        <img
+          {...responsiveMedia(media, eager ? LEAD_SIZES : CARD_SIZES)}
+          alt={post.cover?.alt ?? ''}
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+          fetchPriority={eager ? 'high' : undefined}
+        />
       </div>
     );
   }
@@ -186,7 +197,7 @@ export function BlogCardByline({ post, words, locale }: { post: PublicBlogCard; 
 function BlogAvatar({ name, photo, alt }: { name: string; photo: string | null; alt: string }) {
   if (photo) {
     // eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture.
-    return <img className="gr-blog-avatar" src={photo} alt={alt} loading="lazy" decoding="async" width={36} height={36} />;
+    return <img className="gr-blog-avatar" src={mediaAt(photo, 480)} alt={alt} loading="lazy" decoding="async" width={36} height={36} />;
   }
   const initials = name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('');
 

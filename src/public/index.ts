@@ -15,6 +15,7 @@ export { PublicLandingFrame } from './PublicLandingFrame';
 export type { PublicLandingFrameProps } from './PublicLandingFrame';
 export { blogDate, blogDateLine, blogPageHref, blogPageParam } from './dates';
 export { postHead, postJsonLd } from './postHead';
+export { MEDIA_WIDTHS, isStoredMedia, mediaAt, responsiveMedia } from './media';
 export type { PostHead, PostHeadSite, PostHeadSource } from './postHead';
 export { DEFAULT_PUBLIC_PATHS, DEFAULT_PUBLIC_WORDS, authorPath, categoryPath, postPath } from './types';
 export type {

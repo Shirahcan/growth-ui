@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { themeStyle, type GrowthTheme } from '../theme';
 import { blogDate } from './dates';
+import { mediaAt } from './media';
 import {
   DEFAULT_PUBLIC_PATHS,
   DEFAULT_PUBLIC_WORDS,
@@ -149,7 +150,7 @@ function AuthorBox({ author, words, Link, paths }: { author: PublicBlogAuthor | 
       <div className="gr-blog-author-card">
         {author.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture, as shared.
-          <img src={author.photo_url} alt={author.photo_alt ?? ''} className="gr-blog-author-photo" width={64} height={64} />
+          <img src={mediaAt(author.photo_url, 480)} alt={author.photo_alt ?? ''} className="gr-blog-author-photo" width={64} height={64} />
         ) : null}
         <div>
           <p className="gr-blog-author-name">{author.slug ? <Link href={authorPath(paths, author.slug)}>{author.name}</Link> : author.name}</p>
