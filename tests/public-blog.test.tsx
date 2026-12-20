@@ -133,6 +133,11 @@ describe('a public post', () => {
     expect(page).not.toContain('gr-blog-lead'); // an author page is a plain grid
     expect(page).not.toContain('<h1');
     expect(page).toContain('href="/blog/author/ada-okafor?page=2"');
+
+    // Only a name: no profile block, the guides alone.
+    const bare = html(<PublicBlogAuthorPage author={{ ...author, role_line: null, bio: null }} posts={[card]} meta={{ current_page: 1, last_page: 1 }} basePath="/blog/author/ada-okafor" />);
+    expect(bare).not.toContain('gr-blog-author-page"');
+    expect(bare).toContain('Guides by Ada Okafor');
   });
 
   it('draws a designed post as header, the host design, footer; the body HTML is not drawn', () => {

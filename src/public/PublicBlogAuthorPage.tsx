@@ -37,9 +37,12 @@ const Anchor: PublicLink = ({ href, className, children, rel, 'aria-current': cu
 export function PublicBlogAuthorPage({ author, posts, meta, basePath, Link = Anchor, words, paths = DEFAULT_PUBLIC_PATHS, locale = 'en-CA', theme }: PublicBlogAuthorPageProps) {
   const w = { ...DEFAULT_PUBLIC_WORDS, ...(words ?? {}) };
   const style: CSSProperties | undefined = theme ? themeStyle(theme) : undefined;
+  // Nothing to say beyond the name (the host's h1 already says it): no profile block, just their guides.
+  const hasProfile = Boolean(author.photo_url || author.role_line || author.bio || author.profile_url);
 
   return (
     <div className="gr-blog" style={style}>
+      {hasProfile ? (
       <section className="gr-blog-author-page" aria-label={author.name}>
         {author.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture.
@@ -57,6 +60,7 @@ export function PublicBlogAuthorPage({ author, posts, meta, basePath, Link = Anc
           ) : null}
         </div>
       </section>
+      ) : null}
 
       <h2 className="gr-blog-h gr-blog-author-page-heading">{w.postsBy(author.name)}</h2>
       <PublicBlogList posts={posts} categories={[]} active={null} meta={meta} basePath={basePath} Link={Link} words={words} paths={paths} locale={locale} lead={false} />
