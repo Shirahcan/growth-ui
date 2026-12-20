@@ -4,6 +4,7 @@ import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import type { PostHeadSite, PostHeadSource } from '../public/postHead';
 import { Button, INPUT } from '../ui/primitives';
+import { AddressField } from './seo/AddressField';
 import { SeoChecksList } from './seo/SeoChecksList';
 import { MeteredField, SearchResultPreview } from './seo/SeoPieces';
 import { SeoAdvancedTab, SeoSchemaTab, SeoSocialTab, type SeoFieldsAccess } from './seo/SeoTabs';
@@ -279,11 +280,18 @@ export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareIma
               <summary style={{ padding: '10px 12px', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>Edit snippet</summary>
               <div className="gr-stack" style={{ padding: '0 12px 12px' }}>
                 <MeteredField name="meta_title" label="Search title" value={value('meta_title')} onChange={edit('meta_title')} onCommit={commit('meta_title')} max={limits?.title_max} disabled={!canEdit || !fields} error={errors.meta_title} placeholder={String(fields?.values.title ?? '')} hint="Empty uses the post's title. The site's name is added after it." />
-                <div className="gr-stack" style={{ gap: 4 }}>
-                  <span className="gr-row-title" style={{ fontSize: 13 }}>Address</span>
-                  <code style={{ fontSize: 12, overflowWrap: 'anywhere' }}>{String(fields?.values.slug ?? '')}</code>
-                  <p className="gr-hint" style={{ margin: 0 }}>Follows the title until the post is first published, then never changes, so shared links keep working.</p>
-                </div>
+                <AddressField
+                  key={String(fields?.values.slug ?? '')}
+                  uuid={uuid}
+                  slug={String(fields?.values.slug ?? '')}
+                  published={typeof fields?.values.published_at === 'string' && fields.values.published_at !== ''}
+                  canEdit={canEdit && !!fields}
+                  onChanged={() => {
+                    readFields();
+                    setSaves((n) => n + 1);
+                    onSaved?.();
+                  }}
+                />
                 <MeteredField name="meta_description" label="Search description" value={value('meta_description')} onChange={edit('meta_description')} onCommit={commit('meta_description')} rows={4} min={limits?.meta_min} max={limits?.meta_max} disabled={!canEdit || !fields} error={errors.meta_description} />
                 {onDraftSnippet && canEdit ? (
                   <div>

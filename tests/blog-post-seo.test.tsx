@@ -170,6 +170,41 @@ describe('the post search panel', () => {
     expect(onError).not.toHaveBeenCalled();
   });
 
+  it('a published post’s address can change; a refusal is said on the field; a draft’s cannot', async () => {
+    let slug = 'work-permits';
+    const posts: unknown[] = [];
+    const request = vi.fn(async (method: string, path: string, body?: unknown) => {
+      if (method === 'GET' && path.endsWith('/document/seo')) return { data: SEO_FULL };
+      if (method === 'GET' && path.endsWith('/document/fields')) return { data: { ...FULL_FIELDS, values: { ...FULL_FIELDS.values, slug, published_at: '2026-11-01T10:00:00Z' } } };
+      if (method === 'POST' && path === 'blog/posts/p1/address') {
+        posts.push(body);
+        if ((body as { slug: string }).slug === 'taken') throw Object.assign(new Error('x'), { response: { status: 422, data: { errors: { slug: ['Another post already uses this address. Choose a different one.'] } } } });
+        slug = (body as { slug: string }).slug;
+        return { data: { post: {} } };
+      }
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+    const { onError } = mount(request, { site: SITE });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Change' }));
+    fireEvent.change(screen.getByLabelText('New address'), { target: { value: 'Taken' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Change address' })); });
+    expect((await screen.findByRole('alert')).textContent).toBe('Another post already uses this address. Choose a different one.');
+    expect(onError).not.toHaveBeenCalled();
+
+    fireEvent.change(screen.getByLabelText('New address'), { target: { value: 'Work Permit Checklist 2026' } });
+    expect(screen.getByText('work-permit-checklist-2026')).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Change address' })); });
+    expect(posts).toEqual([{ slug: 'taken' }, { slug: 'work-permit-checklist-2026' }]);
+    expect(await screen.findByText('work-permit-checklist-2026')).toBeTruthy();
+  });
+
+  it('a draft’s address follows its title, with nothing to change', async () => {
+    mount(fullRequest(), { site: SITE });
+    expect(await screen.findByText('Follows the title until the post is first published.')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+  });
+
   it('Schema: the structured data the page will emit, from the page’s own builder', async () => {
     mount(fullRequest(), { site: SITE });
 
