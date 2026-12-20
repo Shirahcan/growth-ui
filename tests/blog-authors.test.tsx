@@ -74,10 +74,10 @@ describe('the blog authors manager', () => {
     await waitFor(() => expect(request).toHaveBeenCalledWith('PUT', 'blog/authors/3', { is_default: true }));
   });
 
-  it('a photo is chosen from the library in an author’s words, every picture offered (it shows on our own pages)', async () => {
+  it('a photo is chosen from the library in an author’s words; only an https picture is offered, as the service requires', async () => {
     const request = vi.fn(async () => ({ data: { authors: [] } }));
     const pictures = {
-      list: vi.fn(async () => [{ url: 'http://localhost:8050/media/face.jpg', alt: 'A face' }, { url: 'https://cdn.example/b.jpg', alt: 'Another' }]),
+      list: vi.fn(async () => [{ url: 'http://localhost:8050/media/old.jpg', alt: 'Old' }, { url: 'https://cdn.example/face.jpg', alt: 'A face' }]),
     };
     render(
       <GrowthProvider product="portify" request={request as never} hrefFor={hrefFor as never} onError={vi.fn()} onNotice={vi.fn()} words={{ audiences: {}, product: 'Portify' }}>
@@ -90,9 +90,33 @@ describe('the blog authors manager', () => {
 
     expect(await screen.findByText(/beside their name on every post they wrote/)).toBeTruthy();
     expect(screen.queryByText(/this version only/)).toBeNull();
+    expect(await screen.findByText('1 picture is not shown: the blog can only show a photo with a secure (https) address.')).toBeTruthy();
+    expect(screen.queryByRole('listitem', { name: 'Use Old' })).toBeNull();
     fireEvent.click(await screen.findByRole('listitem', { name: 'Use A face' }));
     expect(await screen.findByRole('button', { name: 'Choose another photo' })).toBeTruthy();
     expect(screen.getByLabelText('What the photo shows')).toHaveProperty('value', 'A face');
+  });
+
+  it('an upload that comes back without an https address is not picked, and the picker says why', async () => {
+    const request = vi.fn(async () => ({ data: { authors: [] } }));
+    const pictures = {
+      list: vi.fn(async () => []),
+      upload: vi.fn(async () => ({ url: 'http://localhost:8050/media/new.png', alt: null })),
+    };
+    const { container } = render(
+      <GrowthProvider product="portify" request={request as never} hrefFor={hrefFor as never} onError={vi.fn()} onNotice={vi.fn()} words={{ audiences: {}, product: 'Portify' }}>
+        <BlogAuthors onClose={vi.fn()} pictures={pictures} />
+      </GrowthProvider>,
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Add an author' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Choose a photo' }));
+    await screen.findByText(/beside their name on every post they wrote/);
+    const input = container.ownerDocument.querySelector('input[type=file]') as HTMLInputElement;
+    fireEvent.change(input, { target: { files: [new File(['x'], 'face.png', { type: 'image/png' })] } });
+
+    expect((await screen.findByRole('alert')).textContent).toBe('The picture was added to the library, but its address is not a secure (https) one, so the blog could not show it as a photo.');
+    expect(screen.queryByRole('button', { name: 'Choose another photo' })).toBeNull();
   });
 
   it('shows the service refusal in place when an author posts name is deleted', async () => {

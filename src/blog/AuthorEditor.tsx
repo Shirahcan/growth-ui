@@ -53,7 +53,9 @@ const BIO_MAX = 1000;
 const AUTHOR_PHOTO_COPY: PicturePickerCopy = {
   title: 'Choose a photo',
   description: 'Their photo, beside their name on every post they wrote and on their author page. A square photo looks best.',
-  publicOnly: false,
+  noneUsable: 'None of the library’s pictures has a secure (https) address yet, so none can show on the blog.',
+  someHidden: (n) => `${n} ${n === 1 ? 'picture is' : 'pictures are'} not shown: the blog can only show a photo with a secure (https) address.`,
+  uploadNotUsable: 'The picture was added to the library, but its address is not a secure (https) one, so the blog could not show it as a photo.',
 };
 
 /**

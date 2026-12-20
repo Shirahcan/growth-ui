@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useGrowth } from '../../GrowthProvider';
-import { Button, Dialog, Empty, LoadError, Loading } from '../../ui/primitives';
+import { Button, Dialog, Empty, LoadError, Loading, Refusal } from '../../ui/primitives';
 import type { SharePicture } from './useChannels';
 
 /**
@@ -13,27 +13,33 @@ export interface SharePictureSource {
 }
 
 /**
- * What the picker says and offers. The defaults are a share version's; another caller (an author's photo) passes its
- * own words, and `publicOnly: false` when the picture shows on the product's own pages rather than on another site.
+ * What the picker says. The defaults are a share version's; an author's photo passes its own. Either way only pictures
+ * with a public https address are offered: an outside channel cannot show any other kind, and the live blog is https,
+ * so an http photo would be blocked there (growth-service refuses one: "The photo must be a secure (https) web address").
  */
 export interface PicturePickerCopy {
   title: string;
   description: string;
-  /** Offer only pictures with a public https address (an outside channel cannot show any other kind). */
-  publicOnly: boolean;
+  /** The library has pictures, none with an https address. */
+  noneUsable: string;
+  /** Under the list: how many were left out, and why. */
+  someHidden: (count: number) => string;
+  /** A picture just uploaded came back without an https address, so it was not picked. */
+  uploadNotUsable: string;
 }
 
 const SHARE_COPY: PicturePickerCopy = {
   title: 'Choose a picture',
   description: 'The picture that goes with this version only. The post keeps its own cover.',
-  publicOnly: true,
+  noneUsable: 'None of the library’s pictures has a public https address yet, so a channel could not show them.',
+  someHidden: (n) => `${n} ${n === 1 ? 'picture is' : 'pictures are'} not shown: a channel needs a public https address.`,
+  uploadNotUsable: 'The picture was added to the library, but its address is not a public https one, so a channel could not show it.',
 };
 
 /**
  * "Choose a picture" (growth team ready P3, owner 2026-12-15): one channel version's own picture, from the library, in
- * place of the post's cover. Only pictures with a public https address are offered, because a channel cannot show any
- * other kind; the list says so rather than hiding why a picture is missing. An author's photo (2026-12-20) uses the same
- * library with its own words, and every picture, since it shows on the product's own pages.
+ * place of the post's cover. Only pictures with a public https address are offered; the list says so rather than hiding
+ * why a picture is missing. An author's photo (2026-12-20) uses the same library in its own words.
  */
 export function SharePicturePicker({ source, current, onChoose, onClose, copy = SHARE_COPY }: { source: SharePictureSource; current: string; onChoose: (picture: SharePicture) => void; onClose: () => void; copy?: PicturePickerCopy }) {
   const { onError } = useGrowth();
@@ -41,6 +47,7 @@ export function SharePicturePicker({ source, current, onChoose, onClose, copy = 
   const [failed, setFailed] = useState<string | null>(null);
   const [reads, setReads] = useState(0);
   const [uploading, setUploading] = useState(false);
+  const [notUsable, setNotUsable] = useState(false);
   const file = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -62,8 +69,16 @@ export function SharePicturePicker({ source, current, onChoose, onClose, copy = 
   async function upload(chosen: File | undefined) {
     if (!chosen || !source.upload) return;
     setUploading(true);
+    setNotUsable(false);
     try {
-      onChoose(await source.upload(chosen));
+      const added = await source.upload(chosen);
+      if (added.url.startsWith('https://')) {
+        onChoose(added);
+      } else {
+        // Picked, it would only be refused later (a channel cannot show it; the author form refuses it on save).
+        setNotUsable(true);
+        setReads((n) => n + 1);
+      }
     } catch (e) {
       onError(e);
     } finally {
@@ -71,7 +86,7 @@ export function SharePicturePicker({ source, current, onChoose, onClose, copy = 
     }
   }
 
-  const usable = (pictures ?? []).filter((p) => !copy.publicOnly || p.url.startsWith('https://'));
+  const usable = (pictures ?? []).filter((p) => p.url.startsWith('https://'));
   const hidden = (pictures ?? []).length - usable.length;
 
   return (
@@ -92,12 +107,13 @@ export function SharePicturePicker({ source, current, onChoose, onClose, copy = 
         </>
       }
     >
+      <Refusal message={notUsable ? copy.uploadNotUsable : null} />
       {failed ? (
         <LoadError message={failed} onRetry={() => setReads((n) => n + 1)} />
       ) : pictures === null ? (
         <Loading />
       ) : usable.length === 0 ? (
-        <Empty>{hidden > 0 ? 'None of the library’s pictures has a public https address yet, so a channel could not show them.' : 'The library has no pictures yet. Upload one to use it here.'}</Empty>
+        <Empty>{hidden > 0 ? copy.noneUsable : 'The library has no pictures yet. Upload one to use it here.'}</Empty>
       ) : (
         <div className="gr-stack">
           <div role="list" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 10 }}>
@@ -116,7 +132,7 @@ export function SharePicturePicker({ source, current, onChoose, onClose, copy = 
               </button>
             ))}
           </div>
-          {hidden > 0 ? <span className="gr-hint">{hidden} {hidden === 1 ? 'picture is' : 'pictures are'} not shown: a channel needs a public https address.</span> : null}
+          {hidden > 0 ? <span className="gr-hint">{copy.someHidden(hidden)}</span> : null}
         </div>
       )}
     </Dialog>
