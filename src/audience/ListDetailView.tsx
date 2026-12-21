@@ -167,6 +167,9 @@ export function ListDetailView({ uuid, onBack, onImport }: { uuid: string; onBac
         <Tile label="Clicked" value={rate(list.stats.click_rate)} note="Across those newsletters" />
       </div>
 
+      {/* A named region, so a person using a screen reader (and a test walk) can reach THIS list's people apart from
+          the People rows the same Audience page shows (0.79.3). */}
+      <section role="region" aria-label="People on this list">
       <Card>
         <div className="gr-stack">
           <form className="gr-row-between" onSubmit={(e) => { e.preventDefault(); setPage(1); setSearch(query); }}>
@@ -215,6 +218,7 @@ export function ListDetailView({ uuid, onBack, onImport }: { uuid: string; onBac
           ) : null}
         </div>
       </Card>
+      </section>
 
       {adding !== null ? (
         <Dialog
