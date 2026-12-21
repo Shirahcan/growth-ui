@@ -131,6 +131,8 @@ export interface BlogPostSummary {
   layout_key?: string | null;
   /** The template's name; null when the post has none (written before templates) or its layout is gone. */
   layout_name?: string | null;
+  /** Where the author marked the post shared (06b), in channel order; absent from an older service. */
+  shared_on?: { channel: 'linkedin_post' | 'linkedin_article' | 'google_post' | 'medium'; shared_at: string | null }[];
 }
 
 /** A post's reach as the PRODUCT measures it (Portify's growth results), passed in by the host per post uuid. */

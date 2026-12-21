@@ -31,6 +31,16 @@ export function postStatus(post: BlogPostSummary): { label: string; tone: 'muted
   return { label: 'Draft', tone: 'muted' };
 }
 
+const NETWORK: Record<string, string> = { linkedin_post: 'LinkedIn', linkedin_article: 'LinkedIn article', google_post: 'Google', medium: 'Medium' };
+
+/** "Shared on LinkedIn and Medium" from the versions the author marked shared (06b); a LinkedIn post and article read once each. */
+export function sharedOnText(shared: NonNullable<BlogPostSummary['shared_on']>): string {
+  const names = [...new Set(shared.map((s) => NETWORK[s.channel] ?? s.channel))];
+  const list = names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
+
+  return `Shared on ${list}`;
+}
+
 /** The template a post was started from, by name; a post with none was written before templates or designed freely. */
 export function postTemplate(post: BlogPostSummary): string {
   if (post.layout_name) return post.layout_name;
@@ -315,6 +325,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                         {post.stale_reason ? <p className="gr-hint">{post.stale_reason}</p> : null}
                         <div className="gr-table-sub">
                           <span>{post.category?.name ?? 'No category'}</span>
+                          {post.shared_on?.length ? <span data-shared-on="">{sharedOnText(post.shared_on)}</span> : null}
                           {figures ? (
                             <span>
                               {figures.readers} {figures.readers === 1 ? 'reader' : 'readers'}, {figures.subscribers} {figures.subscribers === 1 ? 'subscriber' : 'subscribers'}

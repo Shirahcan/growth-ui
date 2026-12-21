@@ -171,6 +171,14 @@ describe('the blog posts list', () => {
     expect(screen.queryByText('Share')).toBeNull();
   });
 
+  it('a row says where the post was marked shared, each network once (06b)', async () => {
+    const shared = [{ channel: 'linkedin_post' as const, shared_at: '2026-12-12T10:00:00Z' }, { channel: 'medium' as const, shared_at: '2026-12-13T10:00:00Z' }];
+    mount(server([{ ...live, shared_on: shared }, designed]));
+
+    expect(await screen.findByText('Shared on LinkedIn and Medium')).toBeTruthy();
+    expect(document.querySelectorAll('[data-shared-on]')).toHaveLength(1);
+  });
+
   it('a live post with no public address offers no link and says why, never a guessed address', async () => {
     mount(server([{ ...live, public_url: null }]));
 
