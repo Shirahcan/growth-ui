@@ -28,6 +28,10 @@ export interface ChannelPiece {
   updated_at: string | null;
   copied_at: string | null;
   copied_by: string | null;
+  /** The author said this version went out (06b "Mark as shared"): when, who, and the address they gave, if any. */
+  shared_at?: string | null;
+  shared_by?: string | null;
+  shared_url?: string | null;
   checks: ChannelCheck;
   /** Whose picture it carries: the author's own choice, the post's cover, or none (growth-service, team ready P3). */
   picture_source?: 'chosen' | 'cover' | 'none';
@@ -75,6 +79,12 @@ export interface UseChannels {
   draft: (channel: Channel, replace: boolean) => Promise<void>;
   save: (channel: Channel, fields: Record<string, unknown>) => Promise<boolean>;
   markCopied: (channel: Channel) => Promise<void>;
+  /** The post's public address (null while the blog has none): LinkedIn's share page and Medium's import take it. */
+  postUrl: string | null;
+  /** "Mark as shared", with the address of the shared post when the author has it; resolves false when refused. */
+  markShared: (channel: Channel, url?: string) => Promise<boolean>;
+  /** A "Mark as shared" pressed by mistake: the version reads as not shared again. */
+  unmarkShared: (channel: Channel) => Promise<boolean>;
   /** The author's own picture for this version; null goes back to the post's cover. */
   choosePicture: (channel: Channel, picture: SharePicture | null) => Promise<boolean>;
 }
@@ -91,15 +101,17 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
   const [working, setWorking] = useState<Channel | null>(null);
   const [message, setMessage] = useState('');
   const [refusal, setRefusal] = useState<ChannelRefusal | null>(null);
+  const [postUrl, setPostUrl] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
 
-    request<Envelope<{ channels: ChannelPiece[] }>>('GET', `blog/posts/${uuid}/channels`)
+    request<Envelope<{ channels: ChannelPiece[]; post_url?: string | null }>>('GET', `blog/posts/${uuid}/channels`)
       .then((res) => {
         if (!alive) return;
         const next: Partial<Record<Channel, ChannelPiece>> = {};
         for (const piece of unwrap(res).channels) next[piece.channel] = piece;
+        setPostUrl(unwrap(res).post_url ?? null);
         // A draft that was being written and has now landed says so: its note (a plain version, or why not), or ready.
         setPieces((before) => {
           const landed = CHANNELS.find((c) => before[c]?.writing === true && next[c]?.writing !== true);
@@ -188,6 +200,24 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
     [request, onError, uuid, put],
   );
 
+  const setShared = useCallback(
+    async (channel: Channel, method: 'POST' | 'DELETE', body: Record<string, unknown>) => {
+      try {
+        const res = await request<Envelope<{ channel: ChannelPiece }>>(method, `blog/posts/${uuid}/channels/${channel}/shared`, body);
+        put(unwrap(res).channel);
+
+        return true;
+      } catch (e) {
+        onError(e);
+
+        return false;
+      }
+    },
+    [request, onError, uuid, put],
+  );
+  const markShared = useCallback((channel: Channel, url?: string) => setShared(channel, 'POST', url ? { url } : {}), [setShared]);
+  const unmarkShared = useCallback((channel: Channel) => setShared(channel, 'DELETE', {}), [setShared]);
+
   const choosePicture = useCallback(
     async (channel: Channel, picture: SharePicture | null) => {
       try {
@@ -209,5 +239,5 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
   // "Writing…" shows while the press is in flight AND while the service is still writing it in the background.
   const writingChannel = CHANNELS.find((c) => pieces[c]?.writing === true) ?? null;
 
-  return { pieces, failed, working: working ?? writingChannel, message, refusal, reload: useCallback(() => setReads((n) => n + 1), []), draft, save, markCopied, choosePicture };
+  return { pieces, failed, working: working ?? writingChannel, message, refusal, reload: useCallback(() => setReads((n) => n + 1), []), draft, save, markCopied, postUrl, markShared, unmarkShared, choosePicture };
 }

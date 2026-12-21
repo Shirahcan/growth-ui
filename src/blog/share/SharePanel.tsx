@@ -9,6 +9,7 @@ import { FIELD_DEFS, ShareFields, fieldId } from './ShareFields';
 import { CHANNEL_FRAMES } from './channelFrames';
 import { type FrameBrand, type FrameWidth } from './ShareFrames';
 import { SharePicturePicker, type SharePictureSource } from './SharePicturePicker';
+import { ShareSteps } from './ShareSteps';
 import { CHANNELS, useChannels, type Channel, type ChannelPiece } from './useChannels';
 
 /** The reference studio's POSTDEST: where each piece goes, and the button that opens it. */
@@ -204,7 +205,7 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
         {CHANNELS.map((c) => (
           <button key={c} type="button" role="tab" aria-selected={tab === c} className={`gr-button ${tab === c ? 'gr-button-primary' : 'gr-button-quiet'}`} onClick={() => setTab(c)} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
             {DEST[c].tab}
-            {ch.pieces[c]?.saved ? ` ${ch.pieces[c]?.checks.score}` : ''}
+            {ch.pieces[c]?.shared_at ? ' · Shared' : ch.pieces[c]?.saved ? ` ${ch.pieces[c]?.checks.score}` : ''}
           </button>
         ))}
       </div>
@@ -245,14 +246,19 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
             <Frame fields={fields} brand={frameBrand} width={width} />
           </div>
 
-          <section className="gr-stack" aria-label={dest.title} style={{ border: '1px solid #E4E4EF', borderRadius: 10, padding: 12 }}>
+          <section className="gr-stack" aria-label={dest.title}>
             <b style={{ fontSize: 14 }}>{dest.title}</b>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <Button tone="primary" disabled={!ready} onClick={() => void copyOut()}>{dest.copy}</Button>
-              <Button disabled={!str(fields, 'image_url')} onClick={() => void downloadImage()}>Download image</Button>
-              <a className="gr-button gr-button-quiet" href={dest.url} target="_blank" rel="noopener noreferrer" style={{ whiteSpace: 'nowrap', outline: 'none' }}>{dest.open} ↗</a>
-            </div>
-            <span className="gr-hint">{ready ? dest.paste : dirty ? 'Save your changes first.' : `Copying opens at ${check.pass} with no VERIFY left.`} Nothing is posted for you.</span>
+            <ShareSteps
+              channel={tab}
+              piece={piece}
+              postUrl={ch.postUrl}
+              ready={ready}
+              notReady={dirty ? 'Save your changes first.' : `Copying opens at ${check.pass} with no VERIFY left.`}
+              onCopy={copyOut}
+              onDownloadImage={str(fields, 'image_url') ? () => void downloadImage() : null}
+              onShared={(url) => ch.markShared(tab, url)}
+              onUnshared={() => ch.unmarkShared(tab)}
+            />
           </section>
 
           <section className="gr-stack" aria-label="Picture" style={{ border: '1px solid #E4E4EF', borderRadius: 10, padding: 12 }}>

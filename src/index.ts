@@ -139,6 +139,8 @@ export type { PostHelpersProps, ProofreadIssue } from './blog/PostHelpers';
 // "Share this post" (growth templates mirror C3): a post's LinkedIn post, LinkedIn article, Google update and Medium story.
 export { SharePanel } from './blog/share/SharePanel';
 export type { SharePanelProps, ShareExample } from './blog/share/SharePanel';
+export { ShareSteps, SHARE_ROUTES } from './blog/share/ShareSteps';
+export type { ShareStepsProps, ShareRoute } from './blog/share/ShareSteps';
 export { GoogleUpdateFrame, LinkedInArticleFrame, LinkedInPostFrame, MediumStoryFrame } from './blog/share/ShareFrames';
 export type { FrameBrand, FrameProps, FrameWidth } from './blog/share/ShareFrames';
 export { CHANNELS as SHARE_CHANNELS, useChannels } from './blog/share/useChannels';

@@ -118,6 +118,48 @@ describe('the share panel', () => {
     expect(onNotice).toHaveBeenCalledWith('Copied. Paste it into LinkedIn.');
   });
 
+  it('guides one network in three steps: copy, open LinkedIn with the post\'s link card, mark as shared and undo (06b)', async () => {
+    const good = piece('linkedin_post', true, 92, { hook: 'Hook' });
+    const shared = { ...good, copied_at: '2026-12-12T10:00:00Z', shared_at: '2026-12-12T11:00:00Z', shared_by: 'Ada', shared_url: 'https://www.linkedin.com/posts/ada-1' };
+    const request = vi.fn()
+      .mockResolvedValueOnce({ data: { ...list(good).data, post_url: 'https://portify.example/blog/lmia-steps' } })
+      .mockResolvedValueOnce({ data: { channel: shared } })
+      .mockResolvedValueOnce({ data: { channel: { ...good, copied_at: '2026-12-12T10:00:00Z' } } });
+    const { onNotice } = mount(request);
+
+    const steps = await screen.findByRole('list', { name: 'Share on LinkedIn' });
+    expect(steps.querySelectorAll('[data-share-step]')).toHaveLength(3);
+    const open = screen.getByRole('link', { name: /Open LinkedIn/ });
+    expect(open.getAttribute('href')).toBe('https://www.linkedin.com/sharing/share-offsite/?url=https%3A%2F%2Fportify.example%2Fblog%2Flmia-steps');
+
+    fireEvent.change(screen.getByLabelText('Address of the shared post (optional)'), { target: { value: 'https://www.linkedin.com/posts/ada-1' } });
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Mark as shared' })); });
+    expect(request).toHaveBeenLastCalledWith('POST', 'blog/posts/p1/channels/linkedin_post/shared', { url: 'https://www.linkedin.com/posts/ada-1' });
+    expect(onNotice).toHaveBeenCalledWith('Marked as shared on LinkedIn.');
+    expect(screen.getByText(/Shared on LinkedIn, .* by Ada\./)).toBeTruthy();
+    expect(screen.getByRole('link', { name: /See it/ }).getAttribute('href')).toBe('https://www.linkedin.com/posts/ada-1');
+    expect(screen.getByRole('tab', { name: 'LinkedIn post · Shared' })).toBeTruthy();
+
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Undo' })); });
+    expect(request).toHaveBeenLastCalledWith('DELETE', 'blog/posts/p1/channels/linkedin_post/shared', {});
+    expect(screen.getByRole('button', { name: 'Mark as shared' })).toBeTruthy();
+  });
+
+  it('lets Medium import the story from the post\'s address, with the formatted article as the fallback (06b)', async () => {
+    const medium = piece('medium', true, 92, { title: 'T', subtitle: 'S', body: 'B', tags: ['a'] });
+    const request = vi.fn().mockResolvedValueOnce({ data: { channels: [piece('linkedin_post', false), piece('linkedin_article', false), piece('google_post', false), medium], post_url: 'https://portify.example/blog/lmia-steps' } });
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.assign(navigator, { clipboard: { writeText } });
+    const { onNotice } = mount(request);
+
+    fireEvent.click(await screen.findByRole('tab', { name: /^Medium/ }));
+    expect(screen.getByRole('link', { name: /Open Medium’s import/ }).getAttribute('href')).toBe('https://medium.com/p/import');
+    expect(screen.getByRole('button', { name: 'Copy article instead' })).toBeTruthy();
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copy the post’s address' })); });
+    expect(writeText).toHaveBeenCalledWith('https://portify.example/blog/lmia-steps');
+    expect(onNotice).toHaveBeenCalledWith('Address copied. Paste it into Medium’s import.');
+  });
+
   it('saves an edit with PATCH and closes copying until it is saved', async () => {
     const good = piece('linkedin_post', true, 92, { hook: 'Hook' });
     const request = vi.fn().mockResolvedValueOnce(list(good)).mockResolvedValueOnce({ data: { channel: { ...good, fields: { hook: 'New hook' } } } });
