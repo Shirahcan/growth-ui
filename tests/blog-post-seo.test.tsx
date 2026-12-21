@@ -103,10 +103,10 @@ describe('the post search panel', () => {
 
     const list = await screen.findByRole('list', { name: 'Checks to fix, most points first' });
     const rows = list.querySelectorAll('li');
-    expect(rows[0].textContent).toContain('Links to official sources');
-    expect(rows[0].textContent).toContain('+5 points');
-    expect(rows[0].textContent).toContain('No post can earn these yet.');
-    expect(rows[1].textContent).toContain('Use it a little less.');
+    expect(rows.item(0).textContent).toContain('Links to official sources');
+    expect(rows.item(0).textContent).toContain('+5 points');
+    expect(rows.item(0).textContent).toContain('No post can earn these yet.');
+    expect(rows.item(1).textContent).toContain('Use it a little less.');
     expect(screen.getByText('Fix with helper keyword_density')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'Take me there: Links to official sources' }));
@@ -115,6 +115,22 @@ describe('the post search panel', () => {
     expect(onJump).toHaveBeenCalledWith({ body: true });
 
     expect(screen.getByText('Every check (1 of 3 pass)')).toBeTruthy();
+  });
+
+  it('hands every miss, costliest first, to the host in one go', async () => {
+    const onFixAll = vi.fn();
+    const ranked = {
+      ...SEO,
+      groups: [{ name: 'Basic SEO', errors: 2, items: [
+        { label: 'Small', ok: false, weight: 2, points: 0, missed: 2, key: 'a', why: 'w', fix: 'f', body: true },
+        { label: 'Big', ok: false, weight: 8, points: 0, missed: 8, key: 'b', why: 'w', fix: 'f', field: 'meta_title' },
+        { label: 'Done', ok: true, weight: 4, points: 4, missed: 0, key: 'c', why: 'w', fix: 'f', field: 'title' },
+      ] }],
+    };
+    mount(requestFor({ 'GET blog/posts/p1/document/seo': { data: ranked } }), { onFixAll, fixAllLabel: 'Help me fix everything' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Help me fix everything' }));
+    expect((onFixAll.mock.calls[0]?.[0] as Array<{ label: string }>).map((i) => i.label)).toEqual(['Big', 'Small']);
   });
 
   it('opens where a check is fixed: a part of the design or a field', async () => {

@@ -19,11 +19,16 @@ export function SeoFixFirst({
   groups,
   onJump,
   renderHelp,
+  onFixAll,
+  fixAllLabel = 'Help me fix everything',
 }: {
   groups: SeoGroup[];
   onJump?: (to: SeoJump) => void;
   /** An extra action per miss, drawn after "Take me there" (the host's "Fix with Porter"). */
   renderHelp?: (item: SeoItem) => ReactNode;
+  /** Every miss, costliest first, handed to the host's assistant in one go (05b). Absent: no button. */
+  onFixAll?: (misses: SeoItem[]) => void;
+  fixAllLabel?: string;
 }) {
   const [all, setAll] = useState(false);
   const items = groups.flatMap((g) => g.items);
@@ -37,7 +42,18 @@ export function SeoFixFirst({
 
   return (
     <section className="gr-stack" aria-labelledby="gr-seo-fix-first">
-      <h3 id="gr-seo-fix-first" className="gr-section-title">Fix these first</h3>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+        <h3 id="gr-seo-fix-first" className="gr-section-title">Fix these first</h3>
+        {onFixAll ? (
+          <button
+            type="button"
+            onClick={() => onFixAll(misses)}
+            style={{ whiteSpace: 'nowrap', borderRadius: 999, padding: '4px 12px', fontSize: 12, fontWeight: 700, border: 0, background: 'var(--gr-accent, #4361ee)', color: '#fff', cursor: 'pointer', outline: 'none' }}
+          >
+            {fixAllLabel}
+          </button>
+        ) : null}
+      </div>
       <p className="gr-hint">The checks that still cost points, the most points first.</p>
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'grid', gap: 8 }} aria-label="Checks to fix, most points first">
         {shown.map((item) => {

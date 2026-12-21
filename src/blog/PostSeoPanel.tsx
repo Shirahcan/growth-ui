@@ -147,6 +147,10 @@ export interface PostSeoPanelProps {
   onDraftSnippet?: () => void;
   /** An extra action on each check in "Fix these first" (the host's "Fix with Porter"); absent, none is drawn. */
   renderCheckHelp?: (item: SeoItem) => ReactNode;
+  /** Every failing check, costliest first, for the host's assistant to work through in one turn (05b). */
+  onFixAll?: (misses: SeoItem[]) => void;
+  /** The fix-everything button's words, naming the host's assistant ("Help me fix everything"). */
+  fixAllLabel?: string;
 }
 
 type SeoTab = 'general' | 'advanced' | 'schema' | 'social';
@@ -174,7 +178,7 @@ function refusal(e: unknown): string {
  * Advanced: listing, following links, the canonical address. Schema: the structured data the page will emit. Social:
  * the share card. Every setting is the post's own field, saved through the guarded fields save with its revision.
  */
-export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareImage, onDraftSnippet, renderCheckHelp }: PostSeoPanelProps) {
+export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareImage, onDraftSnippet, renderCheckHelp, onFixAll, fixAllLabel }: PostSeoPanelProps) {
   const { request, onError, canEdit } = useGrowth();
   const [saves, setSaves] = useState(0);
   const { seo, failed, reload } = usePostSeo(uuid, `${String(refreshKey)}:${saves}`);
@@ -353,7 +357,7 @@ export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareIma
               ) : null}
             </section>
 
-            <SeoFixFirst groups={seo.groups} onJump={onJump} renderHelp={renderCheckHelp} />
+            <SeoFixFirst groups={seo.groups} onJump={onJump} renderHelp={renderCheckHelp} onFixAll={onFixAll} fixAllLabel={fixAllLabel} />
             {seo.groups.some((g) => g.items.some((i) => typeof i.missed === 'number')) ? (
               // The full list stays for the curious, folded: the fix-first list above is what to work on.
               <details style={{ border: '1px solid #E4E4EF', borderRadius: 8 }}>
