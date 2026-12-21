@@ -144,7 +144,8 @@ export type { FrameBrand, FrameProps, FrameWidth } from './blog/share/ShareFrame
 export { CHANNELS as SHARE_CHANNELS, useChannels } from './blog/share/useChannels';
 export type { Channel as ShareChannel, ChannelCheck, ChannelPiece, SharePicture } from './blog/share/useChannels';
 export type { SharePictureSource } from './blog/share/SharePicturePicker';
-export { PostSeoPanel, PostSeoScore, seoScoreColor, usePostSeo } from './blog/PostSeoPanel';
+export { PostSeoPanel, PostSeoScore, seoJumpOf, seoScoreColor, usePostSeo } from './blog/PostSeoPanel';
+export { SeoFixFirst, seoScoreWords } from './blog/seo/SeoFixFirst';
 export { EmailCheckPanel, EmailCheckScore, useEmailCheck } from './campaigns/EmailCheckPanel';
 export type { EmailCheckPanelProps, EmailCheckResult } from './campaigns/EmailCheckPanel';
 export type { PostSeoPanelProps, SeoGroup, SeoItem, SeoJump, SeoResult } from './blog/PostSeoPanel';

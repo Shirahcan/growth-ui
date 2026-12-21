@@ -58,6 +58,14 @@ describe('the blog posts list', () => {
     expect(request).toHaveBeenCalledWith('POST', 'blog/posts/scores', { uuids: ['u-live', 'u-design'] });
   });
 
+  it('the score says in words how far it is from passing, and opens the post on its search score (04c)', async () => {
+    mount(server([live], { 'u-live': 62 }), { scoreHref: (p) => `/admin/growth/blog/${p.uuid}?open=search-score` });
+
+    const link = (await screen.findByText('62')).closest('a');
+    expect(link?.getAttribute('href')).toBe('/admin/growth/blog/u-live?open=search-score');
+    expect(link?.getAttribute('title')).toBe('Search score 62 of 100. 85 passes: 23 to go. Open the post to see what to fix.');
+  });
+
   it('a row the service could not score says so, and a failed call never leaves the table waiting', async () => {
     mount(server([live], 'fail'));
     expect(await screen.findByText('Not scored')).toBeTruthy();

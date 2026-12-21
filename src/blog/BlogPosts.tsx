@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { useGrowth } from '../GrowthProvider';
+import { useGrowth, type GrowthLink } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { Button, Card, ChoiceGroup, Dialog, Empty, Field, INPUT, Kebab, LoadError, Loading, Notice, Pill, copyText } from '../ui/primitives';
 import { BlogAuthors } from './BlogAuthors';
 import { BlogCategories } from './BlogCategories';
 import type { SharePictureSource } from './share/SharePicturePicker';
 import { seoScoreColor } from './PostSeoPanel';
+import { seoScoreWords } from './seo/SeoFixFirst';
 import type { BlogCategory, BlogPostReach, BlogPostSummary } from './types';
 
 type StatusFilter = 'all' | 'published' | 'draft' | 'stale' | 'links_broken';
@@ -53,13 +54,26 @@ function day(iso: string): string {
 }
 
 /** The search score out of 100, coloured as the designer's search panel colours it. */
-function Score({ score, pass, settled }: { score: number | undefined; pass: number | null; settled: boolean }) {
+function Score({ score, pass, settled, href, Link }: { score: number | undefined; pass: number | null; settled: boolean; href?: string | null; Link: GrowthLink }) {
   // Settled with no number: the service could not score this row (or the call failed, which Porter reports).
   if (score === undefined) return <span className="gr-hint">{settled ? 'Not scored' : 'Scoring…'}</span>;
 
-  return (
-    <span className="gr-score" title={pass === null ? 'Search score' : `Search score. ${pass} or more passes.`}>
+  // In words, so the number means something (04c): how far from passing, and that pressing it shows what to fix.
+  const words = `Search score ${pass === null ? `${score} of 100.` : seoScoreWords(score, pass)}`;
+  const pill = (
+    <>
       <span className="gr-score-value" style={{ background: seoScoreColor(score) }}>{score}</span>/100
+    </>
+  );
+
+  return href ? (
+    <Link href={href} className="gr-score" title={`${words} Open the post to see what to fix.`}>
+      {pill}
+      <span className="gr-sr-only">. {words} See what to fix.</span>
+    </Link>
+  ) : (
+    <span className="gr-score" title={words}>
+      {pill}
     </span>
   );
 }
@@ -101,6 +115,8 @@ export interface BlogPostsProps {
   onSaveAsTemplate?: (post: BlogPostSummary) => void;
   /** The post's stats page (2026-12-16; the host's, behind its gate). Absent: no "Stats" item. */
   onStats?: (post: BlogPostSummary) => void;
+  /** Where the score pill takes the author: the post opened on its search score (04c). Absent or null: the pill is plain. */
+  scoreHref?: (post: BlogPostSummary) => string | null;
   /**
    * The product's author list (owner 2026-12-19): true shows "Manage authors" beside the categories. The host's gate;
    * absent or false keeps the list hidden (a post's author is then typed, as before).
@@ -118,7 +134,7 @@ export interface BlogPostsProps {
  * product's own figures, passed in by the host, because the service does not measure them. A post's address comes from
  * the service (`public_url`), never assembled here, so a product whose blog address is not set yet shows no link at all.
  */
-export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate, onStats, authorsOn = false, pictures }: BlogPostsProps) {
+export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate, onStats, scoreHref, authorsOn = false, pictures }: BlogPostsProps) {
   const { request, notify, onError, canEdit, Link } = useGrowth();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [category, setCategory] = useState<number | ''>('');
@@ -303,7 +319,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                       </td>
                       <td className="gr-table-clip" title={post.author_name || undefined}>{post.author_name ? post.author_name : <span className="gr-hint">Not named yet</span>}</td>
                       <td className="gr-table-clip" title={postTemplate(post)}>{postTemplate(post)}</td>
-                      <td><Score score={scores.scores[post.uuid]} pass={scores.passes[post.uuid] ?? scores.pass} settled={scores.settled} /></td>
+                      <td><Score score={scores.scores[post.uuid]} pass={scores.passes[post.uuid] ?? scores.pass} settled={scores.settled} href={scoreHref?.(post) ?? null} Link={Link} /></td>
                       <td><Pill tone={pill.tone}>{pill.label}</Pill></td>
                       <td className="gr-nowrap">
                         {when ? (

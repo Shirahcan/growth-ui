@@ -104,7 +104,8 @@ export function SearchSettingsCard() {
         {canEdit ? <div><Button tone="primary" disabled={saving || !property.trim() || !urls.trim()} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button></div> : null}
 
         <div>
-          <h2 className="gr-section-title">Official sites</h2>
+          {/* The anchor a search check's "Take me there" opens (Portify: /admin/settings/growth#gr-official-sites). */}
+          <h2 id="gr-official-sites" className="gr-section-title" style={{ scrollMarginTop: 96 }}>Official sites</h2>
           <p className="gr-hint">
             A post earns its "links to official sources" points by linking to one of these sites. Until at least one is set,
             no post can earn them.

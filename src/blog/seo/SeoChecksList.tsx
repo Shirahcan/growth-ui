@@ -1,4 +1,4 @@
-import type { SeoGroup, SeoJump } from '../PostSeoPanel';
+import { seoJumpOf, type SeoGroup, type SeoJump } from '../PostSeoPanel';
 
 /** The search checks in their groups, each opening where it is fixed (a part of the design or one of the post's fields). */
 export function SeoChecksList({ groups, onJump }: { groups: SeoGroup[]; onJump?: (to: SeoJump) => void }) {
@@ -14,7 +14,7 @@ export function SeoChecksList({ groups, onJump }: { groups: SeoGroup[]; onJump?:
           </summary>
           <ul style={{ listStyle: 'none', margin: 0, padding: '0 12px 12px', display: 'grid', gap: 8 }}>
             {group.items.map((item) => {
-              const to: SeoJump | null = item.part ? { part: item.part } : item.field ? { field: item.field } : null;
+              const to: SeoJump | null = seoJumpOf(item);
 
               return (
                 <li key={item.label} style={{ display: 'grid', gridTemplateColumns: '18px minmax(0,1fr)', gap: 8, fontSize: 12.5, lineHeight: 1.45 }}>

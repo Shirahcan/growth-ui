@@ -70,7 +70,7 @@ describe('the post search panel', () => {
     mount(requestFor());
 
     expect(await screen.findByText('74/100')).toBeTruthy();
-    expect(screen.getByText('The pass mark is 85.')).toBeTruthy();
+    expect(screen.getByText('74 of 100. 85 passes: 11 to go.')).toBeTruthy();
     expect(screen.getByText('Who can apply for a work permit | Portify')).toBeTruthy();
     expect(await screen.findByDisplayValue('work permit')).toBeTruthy();
     expect(screen.getByLabelText('Keywords in use').textContent).toBe('work permitlmiajob offer');
@@ -82,7 +82,39 @@ describe('the post search panel', () => {
     mount(requestFor({ 'GET blog/posts/p1/document/seo': { data: { ...SEO, check_name: 'Email check', pass: 80 } } }));
 
     expect(await screen.findByText('Email check')).toBeTruthy();
-    expect(screen.getByText('The pass mark is 80.')).toBeTruthy();
+    expect(screen.getByText('74 of 100. 80 passes: 6 to go.')).toBeTruthy();
+  });
+
+  it('puts the costliest misses first, each with why, what to do, its points and where to go; the full list folds', async () => {
+    const onJump = vi.fn();
+    const ranked = {
+      ...SEO,
+      groups: [
+        { name: 'Basic SEO', errors: 2, items: [
+          { label: 'Focus keyword is set', ok: true, weight: 4, points: 4, missed: 0, key: 'keyword_set', why: 'w', fix: 'f', field: 'focus_keyword' },
+          { label: 'Keyword density 0.5% to 2.5%', ok: false, weight: 4, points: 0, missed: 4, key: 'keyword_density', why: 'Too many reads as stuffing.', fix: 'Use it a little less.', body: true },
+        ] },
+        { name: 'Additional', errors: 1, items: [
+          { label: 'Links to official sources', ok: false, weight: 5, points: 0, missed: 5, key: 'official_sites_unset', why: 'No post can earn these yet.', fix: 'Choose the official sites.', setting: 'official_domains' },
+        ] },
+      ],
+    };
+    mount(requestFor({ 'GET blog/posts/p1/document/seo': { data: ranked } }), { onJump, renderCheckHelp: (item) => <button type="button">Fix with helper {item.key}</button> });
+
+    const list = await screen.findByRole('list', { name: 'Checks to fix, most points first' });
+    const rows = list.querySelectorAll('li');
+    expect(rows[0].textContent).toContain('Links to official sources');
+    expect(rows[0].textContent).toContain('+5 points');
+    expect(rows[0].textContent).toContain('No post can earn these yet.');
+    expect(rows[1].textContent).toContain('Use it a little less.');
+    expect(screen.getByText('Fix with helper keyword_density')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Take me there: Links to official sources' }));
+    expect(onJump).toHaveBeenCalledWith({ setting: 'official_domains' });
+    fireEvent.click(screen.getByRole('button', { name: 'Take me there: Keyword density 0.5% to 2.5%' }));
+    expect(onJump).toHaveBeenCalledWith({ body: true });
+
+    expect(screen.getByText('Every check (1 of 3 pass)')).toBeTruthy();
   });
 
   it('opens where a check is fixed: a part of the design or a field', async () => {

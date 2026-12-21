@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
@@ -6,16 +6,33 @@ import type { PostHeadSite, PostHeadSource } from '../public/postHead';
 import { Button, INPUT } from '../ui/primitives';
 import { AddressField } from './seo/AddressField';
 import { SeoChecksList } from './seo/SeoChecksList';
+import { SeoFixFirst, seoScoreWords } from './seo/SeoFixFirst';
 import { MeteredField, SearchResultPreview } from './seo/SeoPieces';
 import { SeoAdvancedTab, SeoSchemaTab, SeoSocialTab, type SeoFieldsAccess } from './seo/SeoTabs';
 
-/** One search check: what it looks at, whether it passes, and where to fix it (a part of the design OR a field). */
+/**
+ * One search check: what it looks at, whether it passes, and where to fix it (a part of the design, a field, a product
+ * setting, or the whole text). growth-service 04b adds the key, why, fix, points and missed; an older service (and the
+ * email and channel checks that share this shape) leaves them out.
+ */
 export interface SeoItem {
   label: string;
   ok: boolean;
   weight: number;
   part?: string;
   field?: string;
+  /** A product setting the check depends on (e.g. official_domains): the host opens where it is set. */
+  setting?: string;
+  /** About the whole text (length, density, sentences): the host takes the author to the post itself. */
+  body?: boolean;
+  key?: string;
+  /** Why it matters, in one plain line. */
+  why?: string;
+  /** What to do about it, in one plain line. */
+  fix?: string;
+  points?: number;
+  /** The points this check still costs (0 when it passes). */
+  missed?: number;
 }
 
 export interface SeoGroup {
@@ -38,8 +55,21 @@ export interface SeoResult {
   preview?: PostHeadSource & { url: string | null };
 }
 
-/** Where a check is fixed: a part of the design (scroll to it) or one of the post's fields (open it). */
-export type SeoJump = { part: string } | { field: string };
+/**
+ * Where a check is fixed: a part of the design (scroll to it), one of the post's fields (open it), a product setting
+ * (the host opens its settings page), or the post's whole text (the host scrolls to its start).
+ */
+export type SeoJump = { part: string } | { field: string } | { setting: string } | { body: true };
+
+/** The jump a check offers, or null when it has nowhere to go. */
+export function seoJumpOf(item: SeoItem): SeoJump | null {
+  if (item.part) return { part: item.part };
+  if (item.field) return { field: item.field };
+  if (item.setting) return { setting: item.setting };
+  if (item.body) return { body: true };
+
+  return null;
+}
 
 /** The score's colour, as the reference studio shows it: good, fair, poor. */
 export function seoScoreColor(score: number): string {
@@ -115,6 +145,8 @@ export interface PostSeoPanelProps {
    * console drafts and the person applies, as with every detail it drafts; absent, the button is not offered.
    */
   onDraftSnippet?: () => void;
+  /** An extra action on each check in "Fix these first" (the host's "Fix with Porter"); absent, none is drawn. */
+  renderCheckHelp?: (item: SeoItem) => ReactNode;
 }
 
 type SeoTab = 'general' | 'advanced' | 'schema' | 'social';
@@ -142,7 +174,7 @@ function refusal(e: unknown): string {
  * Advanced: listing, following links, the canonical address. Schema: the structured data the page will emit. Social:
  * the share card. Every setting is the post's own field, saved through the guarded fields save with its revision.
  */
-export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareImage, onDraftSnippet }: PostSeoPanelProps) {
+export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareImage, onDraftSnippet, renderCheckHelp }: PostSeoPanelProps) {
   const { request, onError, canEdit } = useGrowth();
   const [saves, setSaves] = useState(0);
   const { seo, failed, reload } = usePostSeo(uuid, `${String(refreshKey)}:${saves}`);
@@ -226,7 +258,7 @@ export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareIma
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: 13, fontWeight: 800, borderRadius: 6, padding: '3px 9px', color: '#fff', background: seoScoreColor(seo.score), fontVariantNumeric: 'tabular-nums' }}>{seo.score}/100</span>
         {seo.check_name ? <b style={{ fontSize: 13 }}>{seo.check_name}</b> : null}
-        <span className="gr-hint">{seo.score >= seo.pass ? `At or above the pass mark (${seo.pass}).` : `The pass mark is ${seo.pass}.`}</span>
+        <span className="gr-hint">{seoScoreWords(seo.score, seo.pass)}</span>
       </div>
 
       {conflict ? (
@@ -321,7 +353,20 @@ export function PostSeoPanel({ uuid, refreshKey, onJump, onSaved, site, shareIma
               ) : null}
             </section>
 
-            <SeoChecksList groups={seo.groups} onJump={onJump} />
+            <SeoFixFirst groups={seo.groups} onJump={onJump} renderHelp={renderCheckHelp} />
+            {seo.groups.some((g) => g.items.some((i) => typeof i.missed === 'number')) ? (
+              // The full list stays for the curious, folded: the fix-first list above is what to work on.
+              <details style={{ border: '1px solid #E4E4EF', borderRadius: 8 }}>
+                <summary style={{ padding: '10px 12px', cursor: 'pointer', fontWeight: 700, fontSize: 13 }}>
+                  Every check ({seo.groups.reduce((n, g) => n + g.items.filter((i) => i.ok).length, 0)} of {seo.groups.reduce((n, g) => n + g.items.length, 0)} pass)
+                </summary>
+                <div className="gr-stack" style={{ padding: '0 12px 12px' }}>
+                  <SeoChecksList groups={seo.groups} onJump={onJump} />
+                </div>
+              </details>
+            ) : (
+              <SeoChecksList groups={seo.groups} onJump={onJump} />
+            )}
           </>
         ) : tab === 'advanced' ? (
           access ? <SeoAdvancedTab key={`adv-${String(fields?.revision)}`} access={access} /> : <p className="gr-hint">Reading the post&apos;s settings…</p>
