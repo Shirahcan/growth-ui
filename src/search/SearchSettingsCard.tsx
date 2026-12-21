@@ -8,6 +8,8 @@ interface SearchSettings {
   site_urls: string[];
   configured: boolean;
   last_day: string | null;
+  /** The sites a post's links count as official sources in the post's search score (growth-service 04a). */
+  official_domains?: string[];
 }
 
 /**
@@ -19,7 +21,9 @@ export function SearchSettingsCard() {
   const [settings, setSettings] = useState<SearchSettings | null>(null);
   const [property, setProperty] = useState('');
   const [urls, setUrls] = useState('');
+  const [official, setOfficial] = useState('');
   const [saving, setSaving] = useState(false);
+  const [savingOfficial, setSavingOfficial] = useState(false);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -31,6 +35,7 @@ export function SearchSettingsCard() {
         setSettings(s);
         setProperty(s.property ?? '');
         setUrls(s.site_urls.join('\n'));
+        setOfficial((s.official_domains ?? []).join('\n'));
       })
       .catch((e) => {
         if (!live) return;
@@ -57,6 +62,25 @@ export function SearchSettingsCard() {
     }
   }
 
+  /** Saved on its own: the official sites do not need Search Console to be set up. */
+  async function saveOfficial() {
+    setSavingOfficial(true);
+    try {
+      // People paste addresses; the service takes host names, so "https://www.canada.ca/en/" is sent as "www.canada.ca".
+      const official_domains = official.split(/[\n,]+/)
+        .map((d) => d.trim().replace(/^https?:\/\//i, '').replace(/\/.*$/, '').toLowerCase())
+        .filter(Boolean);
+      const s = unwrap(await request<Envelope<{ settings: SearchSettings }>>('PUT', 'search/settings', { official_domains })).settings;
+      setSettings(s);
+      setOfficial((s.official_domains ?? []).join('\n'));
+      notify('Saved. Links to these sites now count as official sources.');
+    } catch (e) {
+      onError(e);
+    } finally {
+      setSavingOfficial(false);
+    }
+  }
+
   if (failed && !settings) return <LoadError message="The Google search settings could not be loaded." />;
   if (!settings) return <Loading />;
 
@@ -78,6 +102,18 @@ export function SearchSettingsCard() {
           {(id) => <textarea id={id} className={INPUT} rows={3} value={urls} disabled={!canEdit} onChange={(e) => setUrls(e.target.value)} />}
         </Field>
         {canEdit ? <div><Button tone="primary" disabled={saving || !property.trim() || !urls.trim()} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</Button></div> : null}
+
+        <div>
+          <h2 className="gr-section-title">Official sites</h2>
+          <p className="gr-hint">
+            A post earns its "links to official sources" points by linking to one of these sites. Until at least one is set,
+            no post can earn them.
+          </p>
+        </div>
+        <Field label="Official sites" hint="One per line, the site's name only: canada.ca, ircc.canada.ca. A link to any page on these sites counts.">
+          {(id) => <textarea id={id} className={INPUT} rows={3} value={official} disabled={!canEdit} onChange={(e) => setOfficial(e.target.value)} />}
+        </Field>
+        {canEdit ? <div><Button tone="primary" disabled={savingOfficial} onClick={() => void saveOfficial()}>{savingOfficial ? 'Saving…' : 'Save official sites'}</Button></div> : null}
       </div>
     </Card>
   );
