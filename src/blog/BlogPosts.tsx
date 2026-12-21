@@ -115,6 +115,11 @@ export interface BlogPostsProps {
   onSaveAsTemplate?: (post: BlogPostSummary) => void;
   /** The post's stats page (2026-12-16; the host's, behind its gate). Absent: no "Stats" item. */
   onStats?: (post: BlogPostSummary) => void;
+  /**
+   * "Share" (sharing easy to find, 06a): the post's Share panel, offered only while the post is LIVE (a draft has no
+   * address to share). The host's, behind its sharing gate. Absent: no "Share" item.
+   */
+  onShare?: (post: BlogPostSummary) => void;
   /** Where the score pill takes the author: the post opened on its search score (04c). Absent or null: the pill is plain. */
   scoreHref?: (post: BlogPostSummary) => string | null;
   /**
@@ -134,7 +139,7 @@ export interface BlogPostsProps {
  * product's own figures, passed in by the host, because the service does not measure them. A post's address comes from
  * the service (`public_url`), never assembled here, so a product whose blog address is not set yet shows no link at all.
  */
-export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate, onStats, scoreHref, authorsOn = false, pictures }: BlogPostsProps) {
+export function BlogPosts({ postHref, designHref, navigate, reach: given, reachFor, onPreview, onCopyPreviewLink, onSaveAsTemplate, onStats, onShare, scoreHref, authorsOn = false, pictures }: BlogPostsProps) {
   const { request, notify, onError, canEdit, Link } = useGrowth();
   const [status, setStatus] = useState<StatusFilter>('all');
   const [category, setCategory] = useState<number | ''>('');
@@ -336,6 +341,7 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                             { label: 'Edit', onSelect: () => navigate(postHref(post.uuid)) },
                             { label: 'Open the design', hidden: design === null, onSelect: () => design && navigate(design) },
                             { label: 'Preview', hidden: !onPreview, onSelect: () => onPreview?.(post) },
+                            { label: 'Share', hidden: !onShare || !post.live, onSelect: () => onShare?.(post) },
                             { label: 'Stats', hidden: !onStats, onSelect: () => onStats?.(post) },
                             { label: 'View on the blog', hidden: !post.live || !post.public_url, onSelect: () => post.public_url && window.open(post.public_url, '_blank', 'noopener,noreferrer') },
                             { label: 'Copy link', hidden: !post.public_url, onSelect: () => post.public_url && void copy(post.public_url) },

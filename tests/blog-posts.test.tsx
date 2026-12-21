@@ -158,6 +158,19 @@ describe('the blog posts list', () => {
     expect(onCopyPreviewLink).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'u-live' }));
   });
 
+  it('with the host’s sharing, a LIVE post offers Share and a draft does not (06a)', async () => {
+    const onShare = vi.fn();
+    mount(server([live, designed]), { onShare });
+
+    fireEvent.click(await screen.findByLabelText('Actions for CRS explained'));
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Share', 'View on the blog', 'Copy link', 'Duplicate', 'Unpublish', 'Delete']);
+    fireEvent.click(screen.getByText('Share'));
+    expect(onShare).toHaveBeenCalledWith(expect.objectContaining({ uuid: 'u-live' }));
+
+    fireEvent.click(screen.getByLabelText('Actions for Study permit checklist'));
+    expect(screen.queryByText('Share')).toBeNull();
+  });
+
   it('a live post with no public address offers no link and says why, never a guessed address', async () => {
     mount(server([{ ...live, public_url: null }]));
 

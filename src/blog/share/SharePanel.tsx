@@ -195,6 +195,11 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
 
   return (
     <div className="gr-stack">
+      {/* What each network gets, and that nothing posts by itself (sharing easy to find, 06a). */}
+      <p className="gr-hint" data-share-intro="">
+        Each network gets its own version of this post: a short LinkedIn post, a LinkedIn article, a Google Business
+        update and a Medium story. You check it, copy it and post it yourself. Nothing is posted for you.
+      </p>
       <div role="tablist" aria-label="Where to share" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {CHANNELS.map((c) => (
           <button key={c} type="button" role="tab" aria-selected={tab === c} className={`gr-button ${tab === c ? 'gr-button-primary' : 'gr-button-quiet'}`} onClick={() => setTab(c)} style={{ whiteSpace: 'nowrap', outline: 'none' }}>
