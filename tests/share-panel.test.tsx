@@ -103,6 +103,29 @@ describe('the share panel', () => {
     expect(screen.getByText(/Copying opens at 85/)).toBeTruthy();
   });
 
+  it('leads with the steps and folds the checks to one line once the piece may go out (owner 2026-12-22)', async () => {
+    const groups = [{ name: 'Feed', errors: 1, items: [{ label: 'Cover image attached', ok: false, weight: 4 }] }, { name: 'Content', errors: 1, items: [{ label: 'Data point has an official source', ok: false, weight: 4 }] }];
+    const good = piece('linkedin_post', true, 92, { hook: 'Hook' });
+    mount(vi.fn().mockResolvedValueOnce(list({ ...good, checks: { ...good.checks, groups } } as never)));
+
+    const steps = await screen.findByRole('list', { name: 'Share on LinkedIn' });
+    const fold = document.querySelector('[data-share-checks]') as HTMLDetailsElement;
+    const follows = (a: Element, b: Element) => (a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(follows(steps, fold)).toBe(true);
+    expect(follows(fold, screen.getByLabelText('LinkedIn post preview'))).toBe(true);
+    expect(follows(steps, screen.getByRole('button', { name: 'Write it again' }))).toBe(true);
+    expect(fold.open).toBe(false);
+    expect(screen.getByText('2 to fix')).toBeTruthy();
+  });
+
+  it('opens the checks by itself while they are what holds copying back', async () => {
+    mount(vi.fn().mockResolvedValueOnce(list(piece('linkedin_post', true, 70, { hook: 'Hi' }))));
+
+    await screen.findByRole('list', { name: 'Share on LinkedIn' });
+    expect((document.querySelector('[data-share-checks]') as HTMLDetailsElement).open).toBe(true);
+    expect(screen.getByText(/The checks below say what to fix/)).toBeTruthy();
+  });
+
   it('copies a passing piece, records the copy and says where to paste it', async () => {
     const good = piece('linkedin_post', true, 92, { hook: 'Hook', question: 'Q?' });
     const request = vi.fn().mockResolvedValueOnce(list(good)).mockResolvedValueOnce({ data: { channel: { ...good, copied_at: '2026-12-12T10:00:00Z' } } });

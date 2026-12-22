@@ -142,7 +142,9 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
   const fields = edits[tab] ?? piece?.fields ?? {};
   const dirty = edits[tab] !== undefined;
   const check = piece?.checks;
-  const ready = !!check && piece?.saved === true && !dirty && check.score >= check.pass && !check.verify_open;
+  const passing = !!check && check.score >= check.pass && !check.verify_open;
+  const ready = passing && piece?.saved === true && !dirty;
+  const toFix = check?.groups.reduce((n, g) => n + g.errors, 0) ?? 0;
   const Frame = FRAMES[tab];
   const dest = DEST[tab];
 
@@ -194,12 +196,21 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
     }
   }
 
+  const draftRow = canEdit ? (
+    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+      <Button tone={piece.saved ? 'quiet' : 'primary'} disabled={ch.working !== null} onClick={() => void ch.draft(tab, piece.saved)}>
+        {ch.working === tab ? 'Writing…' : piece.saved ? 'Write it again' : `Draft with ${words.assistant}`}
+      </Button>
+      {piece.saved ? <span className="gr-hint">{piece.ai_used === false ? 'A plain version from the post’s own words.' : ''}{piece.copied_at ? ` Copied ${new Date(piece.copied_at).toLocaleString()}${piece.copied_by ? ` by ${piece.copied_by}` : ''}.` : ''}</span> : null}
+    </div>
+  ) : null;
+
   return (
     <div className="gr-stack">
       {/* What each network gets, and that nothing posts by itself (sharing easy to find, 06a). */}
       <p className="gr-hint" data-share-intro="">
-        Each network gets its own version of this post: a short LinkedIn post, a LinkedIn article, a Google Business
-        update and a Medium story. You check it, copy it and post it yourself. Nothing is posted for you.
+        Each network gets its own version of this post. You check it, copy it and post it yourself. Nothing is posted
+        for you.
       </p>
       <div role="tablist" aria-label="Where to share" style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
         {CHANNELS.map((c) => (
@@ -218,22 +229,40 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
       ) : null}
       {ch.message ? <p className="gr-notice" role="status">{ch.message}</p> : null}
 
-      {canEdit ? (
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-          <Button tone={piece.saved ? 'quiet' : 'primary'} disabled={ch.working !== null} onClick={() => void ch.draft(tab, piece.saved)}>
-            {ch.working === tab ? 'Writing…' : piece.saved ? 'Write it again' : `Draft with ${words.assistant}`}
-          </Button>
-          {piece.saved ? <span className="gr-hint">{piece.saved && piece.ai_used === false ? 'A plain version from the post’s own words.' : ''}{piece.copied_at ? ` Copied ${new Date(piece.copied_at).toLocaleString()}${piece.copied_by ? ` by ${piece.copied_by}` : ''}.` : ''}</span> : null}
-        </div>
-      ) : null}
-
       {piece.saved && check ? (
         <>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13, fontWeight: 800, borderRadius: 6, padding: '3px 9px', color: '#fff', background: seoScoreColor(check.score), fontVariantNumeric: 'tabular-nums' }}>{check.score}/100</span>
-            <span className="gr-hint">{check.score >= check.pass ? `At or above the pass mark (${check.pass}).` : `The pass mark is ${check.pass}.`}{check.verify_open ? ' Settle every VERIFY before copying.' : ''}</span>
-          </div>
-          <SeoChecksList groups={check.groups} onJump={jump} />
+          {/* The steps lead (owner 2026-12-22): they are what the author came for. Below the checks and the preview they
+              sat two and a half screens down on a small laptop. */}
+          <section className="gr-stack" aria-label={dest.title}>
+            <b style={{ fontSize: 14 }}>{dest.title}</b>
+            <ShareSteps
+              key={tab}
+              channel={tab}
+              piece={piece}
+              postUrl={ch.postUrl}
+              ready={ready}
+              notReady={dirty ? 'Save your changes first.' : `Copying opens at ${check.pass} with no VERIFY left. The checks below say what to fix.`}
+              onCopy={copyOut}
+              onDownloadImage={str(fields, 'image_url') ? () => void downloadImage() : null}
+              onShared={(url) => ch.markShared(tab, url)}
+              onUnshared={() => ch.unmarkShared(tab)}
+            />
+          </section>
+
+          {/* One line while the piece may go out; open by itself while the checks are what holds copying back. */}
+          <details key={`checks-${tab}`} data-share-checks="" open={!passing} style={{ border: '1px solid #E4E4EF', borderRadius: 10 }}>
+            <summary style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 12px', cursor: 'pointer' }}>
+              <span style={{ fontSize: 13, fontWeight: 800, borderRadius: 6, padding: '3px 9px', color: '#fff', background: seoScoreColor(check.score), fontVariantNumeric: 'tabular-nums' }}>{check.score}/100</span>
+              <span style={{ fontSize: 13, fontWeight: 700 }}>{toFix ? `${toFix} to fix` : 'Every check passed'}</span>
+              <span className="gr-hint">{check.score >= check.pass ? `At or above the pass mark (${check.pass}).` : `The pass mark is ${check.pass}.`}{check.verify_open ? ' Settle every VERIFY before copying.' : ''}</span>
+              <span className="gr-hint" aria-hidden="true" style={{ marginLeft: 'auto' }}>See the checks</span>
+            </summary>
+            <div className="gr-stack" style={{ padding: '0 12px 12px' }}>
+              <SeoChecksList groups={check.groups} onJump={jump} />
+            </div>
+          </details>
+
+          {draftRow}
 
           <div role="group" aria-label="Preview width" style={{ display: 'flex', gap: 6 }}>
             {(['desktop', 'mobile'] as const).map((w) => (
@@ -245,21 +274,6 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
           <div aria-label={`${dest.tab} preview`} style={{ border: '1px solid #E4E4EF', borderRadius: 10, overflow: 'hidden' }}>
             <Frame fields={fields} brand={frameBrand} width={width} />
           </div>
-
-          <section className="gr-stack" aria-label={dest.title}>
-            <b style={{ fontSize: 14 }}>{dest.title}</b>
-            <ShareSteps
-              channel={tab}
-              piece={piece}
-              postUrl={ch.postUrl}
-              ready={ready}
-              notReady={dirty ? 'Save your changes first.' : `Copying opens at ${check.pass} with no VERIFY left.`}
-              onCopy={copyOut}
-              onDownloadImage={str(fields, 'image_url') ? () => void downloadImage() : null}
-              onShared={(url) => ch.markShared(tab, url)}
-              onUnshared={() => ch.unmarkShared(tab)}
-            />
-          </section>
 
           <section className="gr-stack" aria-label="Picture" style={{ border: '1px solid #E4E4EF', borderRadius: 10, padding: 12 }}>
             <b style={{ fontSize: 14 }}>Picture</b>
@@ -303,6 +317,7 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
         </>
       ) : (
         <>
+          {draftRow}
           <p className="gr-hint">Nothing written for {dest.tab} yet. {canEdit ? `${words.assistant} drafts it from the post’s published words.` : ''}</p>
           <ShareExampleView channel={tab} examples={examples.filter((e) => e.channel === tab)} brand={frameBrand} width={width} onWidth={setWidth} />
         </>
