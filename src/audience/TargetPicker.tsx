@@ -29,6 +29,14 @@ export interface Target {
   exclude: Pick[];
 }
 
+/**
+ * A stored target with every part it may have been saved without. The service keeps a target as it was sent, and one
+ * saved without an `exclude` list crashed the page that opened it again (Portify, 2026-12-22).
+ */
+export function wholeTarget(stored: Partial<Target> | null | undefined, mode: Target['mode'] = 'all'): Target {
+  return { mode: stored?.mode ?? mode, include: stored?.include ?? [], exclude: stored?.exclude ?? [] };
+}
+
 interface Group { key: string; label: string; kind: string; count: number }
 interface Found { user_type: string; user_id: string; name: string; email_masked: string | null }
 interface Estimate { reach: number; left_out: Array<{ reason: string; label: string; count: number }> }

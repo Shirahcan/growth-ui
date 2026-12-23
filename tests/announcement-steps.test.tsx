@@ -97,6 +97,17 @@ describe('announcement steps', () => {
     expect([back.inbox, back.email, back.when, back.subject]).toEqual([true, true, 'draft', 'Later notice']);
   });
 
+  it('a draft saved without a leave-out list opens on who it is for instead of crashing', async () => {
+    const saved = { uuid: 'a-12', subject: 'Webinar', state: 'draft', body_html: '<p>Join us.</p>', target: { mode: 'specific', include: [{ type: 'user', user_type: 'consultant', user_id: '7', label: 'Maria Garcia' }] },
+      presentation: null, scheduled_at: null, published_at: null, expires_at: null, ended_at: null, recipients_total: 0 };
+    const who = harness(quiet(), 'who');
+    act(() => who.box.flow!.set(draftFromAnnouncement(saved as never)));
+
+    expect(await screen.findByText('Maria Garcia')).toBeTruthy();
+    expect(who.box.flow!.draft.target.exclude).toEqual([]);
+    expect(draftFromAnnouncement({ ...saved, target: null } as never).target).toEqual({ mode: 'all', include: [], exclude: [] });
+  });
+
   it('asking for its email sends that choice and says it on the review', async () => {
     const request = vi.fn(async (method: string, path: string, _body?: unknown) =>
       method === 'POST' && path === 'announcements' ? { data: { announcement: { uuid: 'a-10' } } }

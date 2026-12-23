@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
-import type { Target } from '../audience/TargetPicker';
+import { wholeTarget, type Target } from '../audience/TargetPicker';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from '../settings/SourceDialog';
 import type { Campaign } from './NewsletterView';
@@ -99,7 +99,7 @@ export function useCampaignFlow(uuid: string | null = null): CampaignFlow {
         .then((res) => {
           if (!live) return;
           const c = unwrap(res).campaign;
-          setDraft({ ...BLANK, kind: c.kind, subject: c.subject ?? '', testSubjects: Boolean(c.subject_b), subjectB: c.subject_b ?? '', preheader: c.preheader ?? '', bodyHtml: c.body_html ?? '', topic: c.topic ?? '', target: c.target ?? BLANK.target, campaignUuid: c.uuid });
+          setDraft({ ...BLANK, kind: c.kind, subject: c.subject ?? '', testSubjects: Boolean(c.subject_b), subjectB: c.subject_b ?? '', preheader: c.preheader ?? '', bodyHtml: c.body_html ?? '', topic: c.topic ?? '', target: wholeTarget(c.target), campaignUuid: c.uuid });
           setLoading(false);
         })
         .catch((e) => {

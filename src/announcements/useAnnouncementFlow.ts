@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
-import type { Target } from '../audience/TargetPicker';
+import { wholeTarget, type Target } from '../audience/TargetPicker';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from '../settings/SourceDialog';
 import type { Announcement } from './AnnouncementsView';
@@ -62,7 +62,7 @@ export function draftFromAnnouncement(a: Announcement): Partial<AnnouncementDraf
   const local = (iso: string | null) => (iso ? new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '');
 
   return {
-    target: (a.target as AnnouncementDraft['target'] | undefined) ?? BLANK.target,
+    target: wholeTarget(a.target as Partial<Target> | null | undefined),
     subject: a.subject ?? '',
     body,
     surfaces: Array.isArray(p.surfaces) ? (p.surfaces as string[]) : [],

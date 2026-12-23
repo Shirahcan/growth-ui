@@ -3,7 +3,7 @@ import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { fieldError } from '../settings/SourceDialog';
 import { Button, Card, Dialog, Empty, Field, INPUT, Kebab, LoadError, Loading, Pill, copyText } from '../ui/primitives';
-import { TargetPicker, type Target } from './TargetPicker';
+import { TargetPicker, wholeTarget, type Target } from './TargetPicker';
 
 /**
  * Growth > Audience > Saved audiences (G4e4b2): a pick of people kept under a name, so a campaign can reuse
@@ -114,7 +114,7 @@ export function SegmentsView() {
                 <Kebab
                   label={`Actions for ${s.name}`}
                   items={[
-                    { label: 'Edit', hidden: !canEdit, onSelect: () => setEditing({ item: s, name: s.name, target: s.definition.target ?? EMPTY }) },
+                    { label: 'Edit', hidden: !canEdit, onSelect: () => setEditing({ item: s, name: s.name, target: wholeTarget(s.definition.target, 'specific') }) },
                     { label: 'Copy reference', onSelect: () => copy(s.uuid) },
                     { label: 'Delete', danger: true, hidden: !canEdit, onSelect: () => setRemoving(s) },
                   ]}
