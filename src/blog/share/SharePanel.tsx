@@ -221,13 +221,13 @@ export function SharePanel({ post, brand, flush = nothingWaiting, examples = [],
         ))}
       </div>
 
-      {ch.refusal ? (
+      {ch.refusal?.channel === tab ? (
         <div className="gr-notice" role="status">
           {ch.refusal.message}
           {ch.refusal.checks.length ? <ul>{ch.refusal.checks.map((c) => <li key={c}>{c}</li>)}</ul> : null}
         </div>
       ) : null}
-      {ch.message ? <p className="gr-notice" role="status">{ch.message}</p> : null}
+      {ch.message?.channel === tab ? <p className="gr-notice" role="status">{ch.message.text}</p> : null}
 
       {piece.saved && check ? (
         <>

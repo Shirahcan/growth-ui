@@ -54,26 +54,34 @@ export interface SharePicture {
 
 /** A refusal the service explains (422 with its readiness list, or 409 "already written"): shown, never an error. */
 export interface ChannelRefusal {
+  /** Whose version was refused: only that channel's tab says so. */
+  channel: Channel;
   message: string;
   checks: string[];
 }
 
-function refusalOf(e: unknown): ChannelRefusal | null {
+function refusalOf(channel: Channel, e: unknown): ChannelRefusal | null {
   const res = (e as { response?: { status?: number; data?: { message?: string; errors?: { readiness?: string[] } } } })?.response;
   if ((res?.status !== 422 && res?.status !== 409) || !res.data?.message) return null;
 
-  return { message: res.data.message, checks: res.data.errors?.readiness ?? [] };
+  return { channel, message: res.data.message, checks: res.data.errors?.readiness ?? [] };
 }
 
 /** Fields the service sets from the post itself; the panel shows them read-only. */
 export const OWNED_FIELDS = ['source_url', 'canonical_url', 'link', 'image_url', 'image_alt', 'kind'] as const;
 
+/** A sentence about one channel's draft. Without its channel, LinkedIn's "Ready" showed over an empty Medium tab. */
+export interface ChannelMessage {
+  channel: Channel;
+  text: string;
+}
+
 export interface UseChannels {
   pieces: Partial<Record<Channel, ChannelPiece>>;
   failed: boolean;
   working: Channel | null;
-  /** The service's own sentence after the last draft (including when it fell back to the post's own words). */
-  message: string;
+  /** The service's own sentence after the last draft (including when it fell back to the post's own words), and whose. */
+  message: ChannelMessage | null;
   refusal: ChannelRefusal | null;
   reload: () => void;
   draft: (channel: Channel, replace: boolean) => Promise<void>;
@@ -99,7 +107,7 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
   const [failed, setFailed] = useState(false);
   const [reads, setReads] = useState(0);
   const [working, setWorking] = useState<Channel | null>(null);
-  const [message, setMessage] = useState('');
+  const [message, setMessage] = useState<ChannelMessage | null>(null);
   const [refusal, setRefusal] = useState<ChannelRefusal | null>(null);
   const [postUrl, setPostUrl] = useState<string | null>(null);
 
@@ -115,7 +123,7 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
         // A draft that was being written and has now landed says so: its note (a plain version, or why not), or ready.
         setPieces((before) => {
           const landed = CHANNELS.find((c) => before[c]?.writing === true && next[c]?.writing !== true);
-          if (landed) setMessage(next[landed]?.note || READY);
+          if (landed) setMessage({ channel: landed, text: next[landed]?.note || READY });
           return next;
         });
         setFailed(false);
@@ -147,22 +155,22 @@ export function useChannels(uuid: string, flush: () => Promise<boolean>): UseCha
     async (channel: Channel, replace: boolean) => {
       setWorking(channel);
       setRefusal(null);
-      setMessage('');
+      setMessage(null);
       try {
         if (!(await flush())) {
-          setRefusal({ message: 'Your last change to the post is not saved yet. Save it, then ask again.', checks: [] });
+          setRefusal({ channel, message: 'Your last change to the post is not saved yet. Save it, then ask again.', checks: [] });
 
           return;
         }
         const res = await request<Envelope<{ channel: ChannelPiece }>>('POST', `blog/posts/${uuid}/channels/${channel}`, replace ? { replace: true } : {});
         put(unwrap(res).channel);
         // Being written in the background: the panel reads again until it lands, and says so then.
-        setMessage(unwrap(res).channel.writing ? '' : res.message ?? '');
+        setMessage(unwrap(res).channel.writing || !res.message ? null : { channel, text: res.message });
       } catch (e) {
         // A 409 carries the piece already saved (written by an earlier press whose answer never arrived): show it.
         const saved = (e as { response?: { status?: number; data?: { errors?: { channel?: ChannelPiece } } } })?.response;
         if (saved?.status === 409 && saved.data?.errors?.channel) put(saved.data.errors.channel);
-        const r = refusalOf(e);
+        const r = refusalOf(channel, e);
         if (r) setRefusal(r);
         else onError(e);
       } finally {

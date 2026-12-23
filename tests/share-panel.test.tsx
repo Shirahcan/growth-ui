@@ -36,6 +36,12 @@ describe('the share panel', () => {
     expect(request).toHaveBeenLastCalledWith('POST', 'blog/posts/p1/channels/linkedin_post', {});
     expect(screen.getByText('Ready. Read it through.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Write it again' })).toBeTruthy();
+
+    // It is LinkedIn's: an empty Medium tab never says "Ready" (2026-12-23), and LinkedIn's still does on the way back.
+    fireEvent.click(screen.getByRole('tab', { name: 'Medium' }));
+    expect(screen.queryByText('Ready. Read it through.')).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: /^LinkedIn post/ }));
+    expect(screen.getByText('Ready. Read it through.')).toBeTruthy();
   });
 
   it('keeps reading while the service writes the draft in the background, then says what landed (2026-12-18)', async () => {
