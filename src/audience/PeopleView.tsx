@@ -15,13 +15,17 @@ export interface PeopleViewProps {
   personExtras?: (person: Sheet) => ReactNode;
   /** Start from a source ("landing:study-guide") when the host links here from a page's results. */
   initialSource?: string;
+  /** What that source is called ("Study guide"), so the list says whose sign-ups it is showing instead of "everyone". */
+  initialSourceLabel?: string;
+  /** Back to everyone, from a list narrowed to one source. */
+  onShowEveryone?: () => void;
 }
 
 type StatusFilter = 'all' | 'subscribed' | 'pending' | 'unsubscribed';
 
 const STATUS_WORDS: Record<string, string> = { pending: 'Waiting to confirm', subscribed: 'Subscribed', unsubscribed: 'Unsubscribed' };
 
-export function PeopleView({ personExtras, initialSource }: PeopleViewProps) {
+export function PeopleView({ personExtras, initialSource, initialSourceLabel, onShowEveryone }: PeopleViewProps) {
   const { request, notify, onError, canEdit, words } = useGrowth();
   const [q, setQ] = useState('');
   const [query, setQuery] = useState('');
@@ -90,7 +94,14 @@ export function PeopleView({ personExtras, initialSource }: PeopleViewProps) {
       <div className="gr-stack">
         <div>
           <h2 className="gr-section-title">People</h2>
-          <p className="gr-hint">Everyone who may hear from {words.product}, including people still confirming. Open someone to see why we may write to them.</p>
+          {initialSource ? (
+            <div className="gr-row-between">
+              <p className="gr-hint">Only people who signed up through {initialSourceLabel || 'one page or link'}, including people still confirming.</p>
+              {onShowEveryone ? <button type="button" className="gr-button gr-button-quiet" onClick={onShowEveryone}>Show everyone</button> : null}
+            </div>
+          ) : (
+            <p className="gr-hint">Everyone who may hear from {words.product}, including people still confirming. Open someone to see why we may write to them.</p>
+          )}
         </div>
 
         <div className="gr-filters">
@@ -128,7 +139,7 @@ export function PeopleView({ personExtras, initialSource }: PeopleViewProps) {
         ) : data === null ? (
           <Loading />
         ) : data.people.length === 0 ? (
-          <Empty>{query || status !== 'all' || audience ? 'Nobody matches these filters.' : `Nobody is on ${words.product}'s list yet. People appear here when they sign up or you import a list.`}</Empty>
+          <Empty>{query || status !== 'all' || audience ? 'Nobody matches these filters.' : initialSource ? 'Nobody has signed up here yet. People appear as soon as they do.' : `Nobody is on ${words.product}'s list yet. People appear here when they sign up or you import a list.`}</Empty>
         ) : (
           <>
             <ul className="gr-list">

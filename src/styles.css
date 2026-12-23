@@ -317,6 +317,9 @@ a.gr-button { text-decoration: none; }
 .gr-table-link:focus-visible { border-radius: 0.25rem; box-shadow: 0 0 0 2px var(--gr-accent, #4361ee); }
 .gr-table-sub { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem; font-size: 0.75rem; color: var(--gr-ink-muted, #64748b); }
 .gr-table-main .gr-hint { margin: 0.25rem 0 0; }
+/* A row's name with its address under it (Landing pages): as spans they ran into one word ("Wage checkhttps://..."). */
+.gr-table-main > .gr-row-title,
+.gr-table-main > .gr-row-title + .gr-hint { display: block; }
 .gr-table-when { display: block; font-size: 0.75rem; color: var(--gr-ink-muted, #64748b); }
 .gr-table-actions { width: 1%; text-align: right; }
 /* A row's menu stays in view when a narrow card scrolls the table sideways (growth team ready P2). */

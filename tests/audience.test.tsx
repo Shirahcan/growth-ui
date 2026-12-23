@@ -44,6 +44,19 @@ describe('the audience people', () => {
     expect(screen.getByRole('list', { name: 'Consent history, newest first' }).textContent).toContain('Signed up (footer)');
   });
 
+  it('one page\'s sign-ups say whose they are, never that the whole list is empty, and lead back to everyone', async () => {
+    const request = vi.fn(async (..._args: unknown[]) => ({ data: { people: [], meta: { current_page: 1, last_page: 1, total: 0 } } }));
+    const onShowEveryone = vi.fn();
+    mount(request, <PeopleView initialSource="landing:wage-check" initialSourceLabel="Wage check" onShowEveryone={onShowEveryone} />);
+
+    expect(await screen.findByText(/Nobody has signed up here yet/)).toBeTruthy();
+    expect(screen.queryByText(/Nobody is on Portify's list yet/)).toBeNull();
+    expect(screen.getByText(/Only people who signed up through Wage check/)).toBeTruthy();
+    expect(String(request.mock.calls[0]?.[1])).toContain('source=landing%3Awage-check');
+    fireEvent.click(screen.getByRole('button', { name: 'Show everyone' }));
+    expect(onShowEveryone).toHaveBeenCalledOnce();
+  });
+
   it('the consent receipt names the product, the basis, where, and every dated moment', () => {
     const text = receiptText(sheet as never, 'Portify');
     expect(text).toContain('Consent record for ana@example.com (Portify)');
