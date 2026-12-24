@@ -51,6 +51,16 @@ describe('the blog authors manager', () => {
     expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual(['Edit', 'Bring back', 'Delete']);
   });
 
+  it.each([[true], [false]])('archiving says new posts are left with no author only for the default one (%s)', async (isDefault) => {
+    const onNotice = vi.fn();
+    mount(vi.fn(async (method: string) => (method === 'GET' ? { data: { authors: [{ ...ada, is_default: isDefault }] } } : { data: { author: {} } })), { onNotice });
+    fireEvent.click(await screen.findByLabelText('Actions for Ada Okafor'));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Archive' }));
+
+    await waitFor(() => expect(onNotice).toHaveBeenCalled());
+    expect(JSON.stringify(onNotice.mock.calls[0]).includes('New posts now start with no author')).toBe(isDefault);
+  });
+
   it('adds an author with clean values and makes another the default', async () => {
     const onNotice = vi.fn();
     const request = vi.fn(async (method: string) => (method === 'GET' ? { data: { authors: [{ ...ada, is_default: false }] } } : { data: { author: {} } }));

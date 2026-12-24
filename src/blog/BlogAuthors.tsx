@@ -184,7 +184,7 @@ export function BlogAuthors({ onClose, onChanged, pictures }: { onClose: () => v
                   { label: 'Make the default', hidden: !canEdit || a.is_default || a.archived, onSelect: () => void change(a, { is_default: true }, `New posts start with "${a.name}".`) },
                   { label: 'Stop being the default', hidden: !canEdit || !a.is_default, onSelect: () => void change(a, { is_default: false }, 'New posts start with no author; the checks ask for one.') },
                   { label: 'Copy profile link', hidden: !a.profile_url, onSelect: () => void copy(a) },
-                  { label: a.archived ? 'Bring back' : 'Archive', hidden: !canEdit, onSelect: () => void change(a, { archived: !a.archived }, a.archived ? `"${a.name}" can be picked again.` : `"${a.name}" is archived. Their posts keep them; new posts cannot pick them.`) },
+                  { label: a.archived ? 'Bring back' : 'Archive', hidden: !canEdit, onSelect: () => void change(a, { archived: !a.archived }, a.archived ? `"${a.name}" can be picked again.` : `"${a.name}" is archived. Their posts keep them; new posts cannot pick them.${a.is_default ? ' New posts now start with no author: make somebody else the default, or pick one on each post.' : ''}`) },
                   { label: 'Delete', danger: true, hidden: !canEdit, onSelect: () => show({ kind: 'delete', author: a }) },
                 ]}
               />
