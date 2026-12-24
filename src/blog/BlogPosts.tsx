@@ -298,12 +298,12 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
           <Empty>{filtered ? 'No posts match. Try another filter.' : 'No posts yet. Use New post to write the first one.'}</Empty>
         ) : (
           <div className="gr-table-wrap">
-            <table className="gr-table" aria-label="Posts">
+            <table className="gr-table gr-table-posts" aria-label="Posts">
               <thead>
                 <tr>
                   <th scope="col">Title</th>
-                  <th scope="col">Author</th>
-                  <th scope="col">Template</th>
+                  <th scope="col" className="gr-table-wide">Author</th>
+                  <th scope="col" className="gr-table-wide">Template</th>
                   <th scope="col">Score</th>
                   <th scope="col">Status</th>
                   <th scope="col">Date</th>
@@ -324,6 +324,8 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                         <Link href={postHref(post.uuid)} className="gr-table-link">{title}</Link>
                         {post.stale_reason ? <p className="gr-hint">{post.stale_reason}</p> : null}
                         <div className="gr-table-sub">
+                          {/* A narrow card has no Author column, so the name is said here instead. */}
+                          <span className="gr-table-narrow">{post.author_name ? `By ${post.author_name}` : 'No author yet'}</span>
                           <span>{post.category?.name ?? 'No category'}</span>
                           {post.shared_on?.length ? <span data-shared-on="">{sharedOnText(post.shared_on)}</span> : null}
                           {figures ? (
@@ -333,8 +335,8 @@ export function BlogPosts({ postHref, designHref, navigate, reach: given, reachF
                           ) : null}
                         </div>
                       </td>
-                      <td className="gr-table-clip" title={post.author_name || undefined}>{post.author_name ? post.author_name : <span className="gr-hint">Not named yet</span>}</td>
-                      <td className="gr-table-clip" title={postTemplate(post)}>{postTemplate(post)}</td>
+                      <td className="gr-table-clip gr-table-wide" title={post.author_name || undefined}>{post.author_name ? post.author_name : <span className="gr-hint">Not named yet</span>}</td>
+                      <td className="gr-table-clip gr-table-wide" title={postTemplate(post)}>{postTemplate(post)}</td>
                       <td><Score score={scores.scores[post.uuid]} pass={scores.passes[post.uuid] ?? scores.pass} settled={scores.settled} href={scoreHref?.(post) ?? null} Link={Link} /></td>
                       <td><Pill tone={pill.tone}>{pill.label}</Pill></td>
                       <td className="gr-nowrap">
