@@ -149,7 +149,7 @@ export function ResultsView({ load, bookedMeans = 'became a customer', period: h
               <Empty>Nothing to show yet. Posts appear here once they have readers or subscribers.</Empty>
             ) : (
               <div className="gr-table-wrap">
-                <table className="gr-table">
+                <table className="gr-table gr-table-figures">
                   <thead>
                     <tr>
                       <th className="gr-table-main">Post</th>

@@ -312,6 +312,14 @@ a.gr-button { text-decoration: none; }
 .gr-table tbody tr:last-child td { border-bottom: 0; }
 .gr-table tbody tr:hover td { background: var(--gr-surface-muted, #f8fafc); }
 .gr-table-main { min-width: 14rem; }
+/* A table of a name and its figures (Results): in a narrow card the headings wrap and the name gives way, so on a
+   tablet the last figures are in view instead of past the edge. A phone still scrolls it sideways, but less far. */
+.gr-table-wrap:has(> .gr-table-figures) { container-type: inline-size; }
+@container (max-width: 40rem) {
+  .gr-table-figures th, .gr-table-figures td { padding-left: 0.5rem; padding-right: 0.5rem; }
+  .gr-table.gr-table-figures th.gr-num { white-space: normal; vertical-align: bottom; letter-spacing: 0.02em; }
+  .gr-table-figures .gr-table-main { min-width: 7rem; overflow-wrap: anywhere; }
+}
 .gr-table-link { font-weight: 700; color: var(--gr-accent, #4361ee); text-decoration: none; outline: none; }
 .gr-table-link:hover { text-decoration: underline; }
 .gr-table-link:focus-visible { border-radius: 0.25rem; box-shadow: 0 0 0 2px var(--gr-accent, #4361ee); }

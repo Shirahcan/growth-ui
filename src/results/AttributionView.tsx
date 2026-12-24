@@ -94,7 +94,7 @@ export function AttributionView({ period, bookedMeans = 'became a customer', loa
           </Empty>
         ) : (
           <div className="gr-table-wrap">
-            <table className="gr-table">
+            <table className="gr-table gr-table-figures">
               <thead>
                 <tr>
                   <th className="gr-table-main">{touch === 'first' ? 'First brought them' : 'Last before they booked'}</th>
