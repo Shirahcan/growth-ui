@@ -48,7 +48,7 @@ export function RefreshQueueView({ postHref }: { postHref: (uuid: string) => str
 
   if (items.length === 0) {
     return (
-      <div className="gr-card">
+      <div className="gr-card gr-card-padded">
         <p style={{ margin: 0 }}>Nothing needs a refresh. Every published post has current figures, working links and steady views.</p>
         <p className="gr-hint" style={{ margin: '6px 0 0' }}>Links are checked once a week; figures are checked every day.</p>
       </div>
@@ -62,7 +62,7 @@ export function RefreshQueueView({ postHref }: { postHref: (uuid: string) => str
       </p>
       <ol className="gr-stack" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
         {items.map((item) => (
-          <li key={item.uuid} className="gr-card" style={{ display: 'grid', gap: 6 }}>
+          <li key={item.uuid} className="gr-card gr-card-padded" style={{ display: 'grid', gap: 6 }}>
             <Link href={postHref(item.uuid)} className="gr-table-link">{item.title}</Link>
             <span style={{ fontSize: 13 }}>{item.reasons.join(', ')}</span>
             {item.facts ? <span className="gr-hint">{item.facts}</span> : null}
