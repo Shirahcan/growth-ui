@@ -34,10 +34,18 @@ export function Trend({ points, a, b }: { points: TrendPoint[]; a: string; b: st
   const first = points[0];
   const last = points[points.length - 1];
   if (!first || !last) return null;
+  // One day is a point, not a line, and drew an empty box: a newsletter's whole first day. Say the figures instead.
+  if (points.length === 1) {
+    return (
+      <p className="gr-hint">
+        {`${first.date}: ${a.toLowerCase()} ${first.a.toLocaleString()}, ${b.toLowerCase()} ${first.b.toLocaleString()}. A line is drawn once there is a second day.`}
+      </p>
+    );
+  }
   const max = Math.max(1, ...points.map((p) => Math.max(p.a, p.b)));
   const w = 600;
   const h = 96;
-  const step = points.length > 1 ? w / (points.length - 1) : 0;
+  const step = w / (points.length - 1);
   const line = (key: 'a' | 'b') => points.map((p, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(1)},${(h - 4 - (p[key] / max) * (h - 8)).toFixed(1)}`).join(' ');
   const total = (key: 'a' | 'b') => points.reduce((n, p) => n + p[key], 0);
 

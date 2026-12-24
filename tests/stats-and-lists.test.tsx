@@ -47,6 +47,19 @@ describe('stats', () => {
     expect(screen.getByText(/25% of openers/)).toBeTruthy();
   });
 
+  it('on its first day a newsletter says its opens and clicks, where a line of one point would draw nothing', async () => {
+    const stats = { status: 'sent', sent_at: '2026-12-24T10:00:00Z', sent: 4, delivered: 4, opened: 3, clicked: 1, links: [], daily: [{ date: '2026-12-24', opens: 3, clicks: 1 }] };
+    mount(vi.fn(async () => ({ data: { stats } })), <NewsletterStatsView uuid="c-3" />);
+    expect(await screen.findByText(/2026-12-24: first opens 3, first clicks 1\./)).toBeTruthy();
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('from its second day the line is drawn', async () => {
+    const stats = { status: 'sent', sent_at: '2026-12-24T10:00:00Z', sent: 4, delivered: 4, opened: 3, clicked: 1, links: [], daily: [{ date: '2026-12-24', opens: 3, clicks: 1 }, { date: '2026-12-25', opens: 0, clicks: 0 }] };
+    mount(vi.fn(async () => ({ data: { stats } })), <NewsletterStatsView uuid="c-4" />);
+    expect((await screen.findByRole('img')).getAttribute('aria-label')).toContain('First opens: 3 over 2 days');
+  });
+
   it('a newsletter sent before its rows were kept shows its totals and says the rest is not known', async () => {
     const stats = { status: 'sent', sent_at: '2026-10-16T16:00:00Z', sent: 9, delivered: 9, bounced: null, opened: 4, open_rate: 44.4, clicked: 1,
       click_rate: 11.1, click_to_open: 25, unsubscribed: null, unsubscribe_rate: null, complaints: null, report_days: 7, links: [], daily: [],
