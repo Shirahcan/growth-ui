@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
-import { Button, Card, Dialog, Field, INPUT, Kebab, Loading, Pill, copyText } from '../ui/primitives';
+import { Button, Card, Dialog, Field, INPUT, Kebab, LoadError, Loading, Pill, copyText } from '../ui/primitives';
 import { fromNow } from './dates';
 import { unwrap, type Envelope, type RadarSignal, type RadarStalePost } from './types';
 
@@ -31,6 +31,9 @@ export function PlanRadarView({ onDraftFromSignal, loadStalePosts }: PlanRadarVi
   const [radar, setRadar] = useState<{ enabled: boolean; signals: RadarSignal[] } | null>(null);
   const [stale, setStale] = useState<RadarStalePost[]>([]);
   const [reloadKey, setReloadKey] = useState(0);
+  // Which read failed, so Try again starts as a fresh read.
+  const [failedRead, setFailedRead] = useState<number | null>(null);
+  const [staleFailedRead, setStaleFailedRead] = useState<number | null>(null);
   const [drafting, setDrafting] = useState<number | null>(null);
   const [dismissing, setDismissing] = useState<RadarSignal | null>(null);
   const [reason, setReason] = useState('');
@@ -42,11 +45,19 @@ export function PlanRadarView({ onDraftFromSignal, loadStalePosts }: PlanRadarVi
         const data = unwrap(body);
         if (live) setRadar({ enabled: data.enabled !== false, signals: data.signals });
       })
-      .catch((e) => live && onError(e));
+      .catch((e) => {
+        if (!live) return;
+        onError(e);
+        setFailedRead(reloadKey);
+      });
     if (loadStalePosts) {
       loadStalePosts()
         .then((posts) => live && setStale(posts))
-        .catch((e) => live && onError(e));
+        .catch((e) => {
+          if (!live) return;
+          onError(e);
+          setStaleFailedRead(reloadKey);
+        });
     }
 
     return () => {
@@ -88,7 +99,9 @@ export function PlanRadarView({ onDraftFromSignal, loadStalePosts }: PlanRadarVi
 
       <Card>
         <h2 className="gr-section-title">Caught from official sources</h2>
-        {radar === null ? (
+        {radar === null && failedRead === reloadKey ? (
+          <LoadError message="The updates radar could not be loaded." onRetry={reload} />
+        ) : radar === null ? (
           <Loading />
         ) : radar.signals.length === 0 ? (
           <p className="gr-hint">Nothing new. The sources in Growth settings keep being checked.</p>
@@ -146,7 +159,9 @@ export function PlanRadarView({ onDraftFromSignal, loadStalePosts }: PlanRadarVi
       {loadStalePosts ? (
         <Card>
           <h2 className="gr-section-title">Posts quoting changed facts</h2>
-          {stale.length === 0 ? (
+          {staleFailedRead === reloadKey ? (
+            <LoadError message="The posts quoting changed facts could not be checked." onRetry={reload} />
+          ) : stale.length === 0 ? (
             <p className="gr-hint">Every live post still matches its sources.</p>
           ) : (
             <ul className="gr-list">

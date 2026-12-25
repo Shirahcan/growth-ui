@@ -32,7 +32,7 @@ export function Empty({ children }: { children: ReactNode }) {
 
 export function Loading({ label = 'Loading…' }: { label?: string }) {
   return (
-    <p className="gr-empty" role="status">
+    <p className="gr-empty" role="status" aria-busy="true">
       {label}
     </p>
   );

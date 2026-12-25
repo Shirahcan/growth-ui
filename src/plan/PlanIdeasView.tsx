@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
-import { Button, Card, ChoiceGroup, Dialog, Field, INPUT, Kebab, Loading, Notice, Pill, copyText } from '../ui/primitives';
+import { Button, Card, ChoiceGroup, Dialog, Field, INPUT, Kebab, LoadError, Loading, Notice, Pill, copyText } from '../ui/primitives';
 import { dayLabel, monthLabel, shiftMonth } from './dates';
 import { unwrap, type Envelope, type PlanIdea, type PlanIdeas, type SkipReason } from './types';
 
@@ -45,6 +45,8 @@ export function PlanIdeasView({ month, onMonth, onStartDraft }: PlanIdeasViewPro
   const { request, notify, onError, words, Link, areaHref, canEdit } = useGrowth();
   const [loaded, setLoaded] = useState<{ month: string; plan: PlanIdeas } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
+  // Which read failed (its month and turn), so another month or Try again starts as a fresh read.
+  const [failedRead, setFailedRead] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [skipping, setSkipping] = useState<PlanIdea | null>(null);
 
@@ -52,7 +54,11 @@ export function PlanIdeasView({ month, onMonth, onStartDraft }: PlanIdeasViewPro
     let live = true;
     request<Envelope<PlanIdeas>>('GET', `plan/ideas?month=${encodeURIComponent(month)}`)
       .then((body) => live && setLoaded({ month, plan: unwrap(body) }))
-      .catch((e) => live && onError(e));
+      .catch((e) => {
+        if (!live) return;
+        onError(e);
+        setFailedRead(`${month}:${reloadKey}`);
+      });
 
     return () => {
       live = false;
@@ -121,7 +127,9 @@ export function PlanIdeasView({ month, onMonth, onStartDraft }: PlanIdeasViewPro
       </div>
 
       <Card>
-        {plan === null ? (
+        {plan === null && failedRead === `${month}:${reloadKey}` ? (
+          <LoadError message="This month's ideas could not be loaded." onRetry={reload} />
+        ) : plan === null ? (
           <Loading label={`${words.assistant} is reading what people asked this month…`} />
         ) : (
           <>

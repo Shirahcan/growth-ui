@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useGrowth } from '../GrowthProvider';
-import { Card, Loading } from '../ui/primitives';
+import { Card, LoadError, Loading } from '../ui/primitives';
 import { calendarDays, localDay } from './dates';
 import { MonthNav } from './PlanIdeasView';
 import { unwrap, type Envelope, type PlanCalendarItem } from './types';
@@ -26,6 +26,9 @@ export interface PlanCalendarProps {
 export function PlanCalendar({ month, onMonth, loadMoreItems }: PlanCalendarProps) {
   const { request, onError, Link, areaHref } = useGrowth();
   const [loaded, setLoaded] = useState<{ month: string; items: PlanCalendarItem[] } | null>(null);
+  const [reads, setReads] = useState(0);
+  // Which read failed (its month and turn), so another month or Try again starts as a fresh read.
+  const [failedRead, setFailedRead] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -36,12 +39,16 @@ export function PlanCalendar({ month, onMonth, loadMoreItems }: PlanCalendarProp
       loadMoreItems ? loadMoreItems(month) : Promise.resolve([] as PlanCalendarItem[]),
     ])
       .then(([theirs, ours]) => live && setLoaded({ month, items: [...theirs, ...ours] }))
-      .catch((e) => live && onError(e));
+      .catch((e) => {
+        if (!live) return;
+        onError(e);
+        setFailedRead(`${month}:${reads}`);
+      });
 
     return () => {
       live = false;
     };
-  }, [request, onError, areaHref, loadMoreItems, month]);
+  }, [request, onError, areaHref, loadMoreItems, month, reads]);
 
   const items = loaded?.month === month ? loaded.items : null;
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -50,7 +57,9 @@ export function PlanCalendar({ month, onMonth, loadMoreItems }: PlanCalendarProp
     <div className="gr-stack">
       <MonthNav month={month} onMonth={onMonth} />
       <Card>
-        {items === null ? (
+        {items === null && failedRead === `${month}:${reads}` ? (
+          <LoadError message="This month's calendar could not be loaded." onRetry={() => setReads((n) => n + 1)} />
+        ) : items === null ? (
           <Loading />
         ) : (
           <div className="gr-calendar-scroll">

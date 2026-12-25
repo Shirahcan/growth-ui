@@ -99,6 +99,9 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
   const [groups, setGroups] = useState<Group[] | null>(null);
   const [groupsDown, setGroupsDown] = useState<string | null>(null);
   const [lists, setLists] = useState<MailingList[]>([]);
+  // A list nobody could read must be said: hidden, a sender cannot tell that a list they meant to leave out is missing.
+  const [listsDown, setListsDown] = useState(false);
+  const [searchDown, setSearchDown] = useState<string | null>(null);
   const [side, setSide] = useState<'include' | 'exclude'>('include');
   const [q, setQ] = useState('');
   const [found, setFound] = useState<Found[]>([]);
@@ -113,7 +116,7 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
     if (!announcement) {
       request<Envelope<{ lists: MailingList[] }>>('GET', 'audience/lists')
         .then((res) => live && setLists(unwrap(res).lists))
-        .catch(() => live && setLists([]));
+        .catch(() => live && setListsDown(true));
     }
 
     return () => {
@@ -126,8 +129,16 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
     let live = true;
     const t = setTimeout(() => {
       request<Envelope<{ people: Found[] }>>('GET', `audience/people?q=${encodeURIComponent(q.trim())}&limit=8`)
-        .then((res) => live && setFound(unwrap(res).people))
-        .catch(() => live && setFound([]));
+        .then((res) => {
+          if (!live) return;
+          setFound(unwrap(res).people);
+          setSearchDown(null);
+        })
+        .catch(() => {
+          if (!live) return;
+          setFound([]);
+          setSearchDown(q);
+        });
     }, 300);
     return () => {
       live = false;
@@ -193,7 +204,7 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
 
       <div>
         <p className="gr-label">{words.product}&apos;s groups</p>
-        {groupsDown ? <p className="gr-warning">{groupsDown}{announcement ? '' : ' Lists and who people said they are still work.'}</p> : null}
+        {groupsDown ? <p className="gr-warning">{groupsDown}{announcement ? '' : listsDown ? ' Who people said they are still works.' : ' Lists and who people said they are still work.'}</p> : null}
         <div className="gr-pills">
           {(groups ?? []).map((g) => {
             const p: Pick = { type: 'segment', segment: g.key, label: g.label };
@@ -206,6 +217,12 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
         </div>
       </div>
 
+      {listsDown ? (
+        <div>
+          <p className="gr-label">Lists</p>
+          <p className="gr-warning">Your mailing lists could not be read just now, so none can be picked or left out here. Open this step again to try once more.</p>
+        </div>
+      ) : null}
       {lists.length > 0 ? (
         <div>
           <p className="gr-label">Lists</p>
@@ -233,6 +250,7 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
       <Field label="Find someone by name or email" hint={announcement ? `Anyone with an account on ${words.product}.` : 'Only people on the product who have subscribed are reached by a newsletter.'}>
         {(id) => <input id={id} className={INPUT} value={q} onChange={(e) => { setQ(e.target.value); if (e.target.value.trim().length < 2) setFound([]); }} placeholder="At least 2 letters" />}
       </Field>
+      {searchDown !== null && searchDown === q ? <p className="gr-warning">The search did not answer, so this does not mean nobody matches. Type the name again to try once more.</p> : null}
       {found.length > 0 ? (
         <div className="gr-pills">
           {found.map((f) => {

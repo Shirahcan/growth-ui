@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 
 import { useGrowth } from '../GrowthProvider';
+import { LoadError, Loading } from '../ui/primitives';
 
 /** growth-service `GET plan/refresh-queue` (G7f): one published post that needs a refresh, and why, in words. */
 export interface RefreshQueueItem {
@@ -27,6 +28,9 @@ interface Envelope<T> {
 export function RefreshQueueView({ postHref }: { postHref: (uuid: string) => string }): React.JSX.Element {
   const { request, onError, Link } = useGrowth();
   const [items, setItems] = useState<RefreshQueueItem[] | null>(null);
+  const [reads, setReads] = useState(0);
+  // Which read failed: a list that could not be read must never say "Nothing needs a refresh".
+  const [failedRead, setFailedRead] = useState<number | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -36,15 +40,21 @@ export function RefreshQueueView({ postHref }: { postHref: (uuid: string) => str
       })
       .catch((error: unknown) => {
         onError(error);
-        if (live) setItems([]);
+        if (live) setFailedRead(reads);
       });
 
     return () => {
       live = false;
     };
-  }, [request, onError]);
+  }, [request, onError, reads]);
 
-  if (items === null) return <p className="gr-hint">Reading your published posts…</p>;
+  if (items === null) {
+    return failedRead === reads ? (
+      <LoadError message="Your published posts could not be checked." onRetry={() => setReads((n) => n + 1)} />
+    ) : (
+      <Loading label="Reading your published posts…" />
+    );
+  }
 
   if (items.length === 0) {
     return (
