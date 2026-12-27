@@ -78,6 +78,8 @@ export interface PublicDesignDraws {
   cta?: boolean;
   /** The design's own Sources block (the official pages, linked): the footer's list is not drawn too. */
   sources?: boolean;
+  /** The cover, as its own piece or a picture of the design. Only a plain `false` puts it under the article's title. */
+  cover?: boolean;
 }
 
 /** The post's listed author as published (owner 2026-12-19); null for a typed name or a post published before the list. */

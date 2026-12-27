@@ -140,6 +140,21 @@ describe('a public post', () => {
     expect(bare).toContain('Guides by Ada Okafor');
   });
 
+  it('shows the cover under the title, once: never when the body or the design already shows it', () => {
+    const covered: PublicBlogPost = { ...post, cover: { media: 'https://p.example/cover.jpg', alt: 'A family at the airport' } };
+    const shown = (p: PublicBlogPost) => html(<PublicPostArticle post={p} design={p.body_format === 'pml' ? <div data-design /> : undefined} />).includes('class="gr-blog-article-cover"');
+    const designed: PublicBlogPost = { ...covered, body_format: 'pml', body_html: null };
+
+    const out = html(<PublicPostArticle post={covered} />);
+    expect(out).toContain('alt="A family at the airport" class="gr-blog-article-cover"');
+    expect(out.indexOf('gr-blog-article-cover')).toBeGreaterThan(out.indexOf('<h1'));
+    expect(shown({ ...designed, design_draws: { cover: false } })).toBe(true);
+    expect(shown({ ...designed, design_draws: { cover: true } })).toBe(false);
+    expect(shown({ ...designed, design_draws: null })).toBe(false);
+    expect(shown({ ...covered, body_html: '<img src="https://p.example/cover.jpg">' })).toBe(false);
+    expect(shown(post)).toBe(false);
+  });
+
   it('draws a designed post as header, the host design, footer; the body HTML is not drawn', () => {
     const column: PublicPostColumn = (part, children) => <section data-part={part}>{children}</section>;
     const designed: PublicBlogPost = { ...post, body_format: 'pml' };

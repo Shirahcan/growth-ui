@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { themeStyle, type GrowthTheme } from '../theme';
 import { blogDate } from './dates';
-import { mediaAt } from './media';
+import { mediaAt, responsiveMedia } from './media';
 import {
   DEFAULT_PUBLIC_PATHS,
   DEFAULT_PUBLIC_WORDS,
@@ -90,7 +90,22 @@ export function PublicPostArticle({ post, Link = Anchor, column = plainColumn, d
   );
 }
 
+const COVER_SIZES = '(min-width: 1024px) 960px, 100vw';
+
+/**
+ * The cover the article draws under its title (owner 2026-12-27: posts showed theirs only on the list), or null when the
+ * body already shows it. A design says so itself; one that does not say (an older payload) is left as it is.
+ */
+function articleCover(post: PublicBlogPost): string | null {
+  const media = post.cover?.media?.trim();
+  if (!media) return null;
+  if (post.body_format === 'html') return post.body_html?.includes(media) ? null : media;
+
+  return post.design_draws?.cover === false ? media : null;
+}
+
 function PostHeader({ post, Link, words, paths, locale }: { post: PublicBlogPost; Link: PublicLink; words: PublicBlogWords; paths: PublicBlogPaths; locale: string }) {
+  const cover = articleCover(post);
   const published = blogDate(post.published_at, locale);
   const updated = blogDate(post.updated_at, locale);
   const by = post.author_name ? words.by(post.author?.role_line ? `${post.author_name}, ${post.author.role_line}` : post.author_name) : null;
@@ -128,6 +143,10 @@ function PostHeader({ post, Link, words, paths, locale }: { post: PublicBlogPost
       ) : null}
       <h1 className="gr-blog-title">{post.title}</h1>
       {byline ? <p className="gr-blog-byline">{byline}</p> : null}
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- a package, not a Next app: the host's own picture.
+        <img {...responsiveMedia(cover, COVER_SIZES)} alt={post.cover?.alt ?? ''} className="gr-blog-article-cover" decoding="async" fetchPriority="high" />
+      ) : null}
       <p className="gr-blog-answer">{post.answer}</p>
 
       {post.body_format === 'html' && post.body_html ? (
