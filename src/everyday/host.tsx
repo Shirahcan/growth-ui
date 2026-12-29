@@ -1,0 +1,128 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useGrowth } from '../GrowthProvider';
+import { unwrap, type Envelope } from '../plan/types';
+import { useGrowthChrome } from '../shell/useGrowthChrome';
+
+/**
+ * The everyday pages of Growth (Portify plan growth-for-the-admin-2026-12-29): five places and one button, for the person
+ * who tells people what changed. The screens and their words live here, for every product; the PRODUCT says where each
+ * place is (`href`), how to go there, and how its assistant writes (`writer`).
+ */
+
+export type Place =
+  | 'week' | 'news' | 'older' | 'writing' | 'plan' | 'idea' | 'ideas_out'
+  | 'make' | 'start' | 'from_file' | 'from_template'
+  | 'written' | 'post' | 'post_new' | 'post_results' | 'newsletter' | 'newsletter_new' | 'newsletter_results' | 'notice' | 'notice_new' | 'page' | 'page_new'
+  | 'people' | 'permission_ends' | 'bring' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender';
+
+export type Way = 'post' | 'email' | 'part' | 'words';
+
+export interface Ask {
+  news?: number;
+  /** What it is about, in the person's own words; with news, what not to forget. */
+  words?: string;
+  ways: Way[];
+  audience?: string | null;
+  length?: 'short' | 'usual' | 'full';
+  idea?: string;
+}
+
+export interface Writing {
+  id: string;
+  state: 'writing' | 'ready' | 'failed' | 'stopped';
+  title: string;
+  steps: { name: string; detail?: string | null; state: 'done' | 'now' | 'later' }[];
+  /** What was written; `ref` opens it. */
+  made: { what: Way; ref: string; title: string; detail?: string | null; read?: boolean }[];
+  /** What the assistant could not settle, and left out or marked. */
+  unsure: { what: string; why: string }[];
+  why: string | null;
+  ask: Ask;
+}
+
+/** The product's assistant writes in the background, only because somebody pressed. */
+export interface Writer {
+  start: (ask: Ask) => Promise<Writing>;
+  read: (id: string) => Promise<Writing>;
+  stop: (id: string) => Promise<Writing>;
+  /** The person opened what was written. */
+  seen: (id: string, ref: string) => Promise<unknown>;
+  /** Written and not read yet, being written, or not finished; the latest first. */
+  waiting: () => Promise<Writing[]>;
+}
+
+export interface EverydayHost {
+  href: (place: Place, ref?: string) => string;
+  go: (href: string) => void;
+  writer: Writer | null;
+  /** Shows something as its reader gets it. Unset: not offered. */
+  reader?: (what: { kind: 'post' | 'newsletter' | 'notice' | 'page'; uuid: string; title: string }) => void;
+}
+
+const HostContext = createContext<EverydayHost | null>(null);
+
+export function EverydayProvider({ host, children }: { host: EverydayHost; children: ReactNode }) {
+  return <HostContext.Provider value={host}>{children}</HostContext.Provider>;
+}
+
+export function useEveryday(): EverydayHost {
+  const host = useContext(HostContext);
+  if (host === null) throw new Error('useEveryday: wrap the everyday pages in <EverydayProvider>.');
+
+  return host;
+}
+
+/** Names the page in the host's top bar, with the way back. */
+export function usePlace(title: string, subtitle?: string, back?: { label: string; href: string }): void {
+  const label = back?.label;
+  const href = back?.href;
+  useGrowthChrome(useMemo(() => ({ title, subtitle, parent: label !== undefined && href !== undefined ? { label, href } : undefined, actions: [] }), [title, subtitle, label, href]));
+}
+
+export interface Read<T> {
+  data: T | null;
+  failed: boolean;
+  again: () => void;
+}
+
+/** One read of the service: what was there stays on the page while it is read again. */
+export function useRead<T>(path: string | null): Read<T> {
+  const { request, onError } = useGrowth();
+  const [turn, setTurn] = useState(0);
+  const [got, setGot] = useState<{ path: string; data: T } | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (path === null) return;
+    let live = true;
+    request<Envelope<T>>('GET', path)
+      .then((body) => {
+        if (!live) return;
+        setGot({ path, data: unwrap(body) });
+        setFailed(null);
+      })
+      .catch((e) => {
+        if (!live) return;
+        onError(e);
+        setFailed(path);
+      });
+
+    return () => {
+      live = false;
+    };
+  }, [request, onError, path, turn]);
+
+  const again = useCallback(() => {
+    setFailed(null);
+    setTurn((t) => t + 1);
+  }, []);
+
+  return { data: got?.path === path ? got.data : null, failed: failed !== null && failed === path, again };
+}
+
+/** The words of a refusal, when the service gave any; anything else goes to the host's own error surface. */
+export function refusalOf(e: unknown): string | null {
+  const res = (e as { response?: { status?: number; data?: { message?: unknown } } } | null)?.response;
+
+  return res !== undefined && (res.status === 409 || res.status === 422) && typeof res.data?.message === 'string' && res.data.message !== '' ? res.data.message : null;
+}

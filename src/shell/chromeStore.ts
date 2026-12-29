@@ -15,7 +15,7 @@ export interface GrowthChrome {
   title: string;
   subtitle?: string;
   /** A "Back to X" crumb is the title's parent, never a link in the body. */
-  parent?: { label: string; tab: GrowthTabKey };
+  parent?: { label: string; tab: GrowthTabKey; href?: undefined } | { label: string; /** The host's own address, from a screen that was told where its places are. */ href: string; tab?: undefined };
   activeTab?: GrowthTabKey;
   actions: GrowthAction[];
 }

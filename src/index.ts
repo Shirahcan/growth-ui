@@ -177,5 +177,8 @@ export type { LandingDraft, LandingFlow, LandingFlowOptions, PageTemplate } from
 export { landingSteps, landingVerb } from './landing/LandingSteps';
 export type { LandingStep, LandingStepsOptions } from './landing/LandingSteps';
 
+// The everyday pages (2026-12-29): five places and one button, for the person who tells people what changed.
+export * from './everyday';
+
 // G7e4: a published post's or landing page's share card, its reason when missing, and Draw it again.
 export { ShareCardPanel, type ShareCardState } from './cards/ShareCardPanel';
