@@ -12,3 +12,6 @@ export { EarlierWords, PostPage } from './PostPage';
 export type { PostOnTheBlog } from './PostPage';
 export { OldNumberPage } from './OldNumber';
 export { SharePost } from './SharePost';
+export { SendNewsletter, type SendStep } from './newsletter/SendNewsletter';
+export { NewsletterBecame, NewsletterLetter } from './newsletter/Became';
+export { WelcomeEmail, WelcomeOne, WelcomePage } from './newsletter/Welcome';

@@ -21,7 +21,7 @@ export interface News {
 export type Waiting =
   | { kind: 'old_fact' | 'page_not_read' | 'asking'; ref: string; title: string; detail?: string | null }
   | { kind: 'permission_ends'; people: number; at: string }
-  | { kind: 'not_sent'; ref: string; title: string; detail: string | null; what: string }
+  | { kind: 'not_sent' | 'stopped'; ref: string; title: string; detail: string | null; what: string }
   | { kind: 'draft'; what: 'post' | 'newsletter'; ref: string; title: string; at: string | null; by: string | null };
 
 export interface Next {
@@ -159,7 +159,9 @@ function OneWait({ wait: w }: { wait: Waiting }) {
     case 'page_not_read':
       return <Row wide name={`I cannot read ${quoted(w.title)}`} says="News from this page may be missing here"><Go to={href('sources')}>Look at it</Go></Row>;
     case 'not_sent':
-      return <Row wide name={`${quoted(w.title)} did not go out`} says={w.detail ?? 'Something stopped it'}><Go to={href(w.what === 'announcement' ? 'notice' : 'newsletter', w.ref)}>Look at it</Go></Row>;
+      return <Row wide name={`${quoted(w.title)} did not go out`} says={w.detail ?? 'Something stopped it'}><Go to={href(w.what === 'announcement' ? 'notice' : 'newsletter_send', w.ref)}>Look at it</Go></Row>;
+    case 'stopped':
+      return <Row wide name={`${quoted(w.title)} stopped half way`} says={w.detail ?? 'Something keeps it back'}><Go to={href('newsletter_send', w.ref)}>Look at it</Go></Row>;
     case 'asking':
       return <Row wide name={`We are asking the people of ${quoted(w.title)}`} says="Whoever says yes comes to our list"><Go to={href('people', 'imports')}>Open</Go></Row>;
     case 'draft':
@@ -174,7 +176,7 @@ export function ComesNext({ next }: { next: Next[] }) {
     <Card title="Goes out next" says={next.length === 0 ? 'Nothing has a day in the next 30 days.' : undefined}>
       {next.length > 0 ? (
         <Rows label="Goes out next">
-          {next.map((n) => <Row key={n.ref} name={n.title || 'Without a title'} says={`${KIND_NAMES[n.what]}, ${moment(n.at)}`}><Go look="text" to={href(n.what, n.ref)}>Open</Go></Row>)}
+          {next.map((n) => <Row key={n.ref} name={n.title || 'Without a title'} says={`${KIND_NAMES[n.what]}, ${moment(n.at)}`}><Go look="text" to={href(n.what === 'newsletter' ? 'newsletter_send' : n.what, n.ref)}>Open</Go></Row>)}
         </Rows>
       ) : null}
       <Go look="text" to={href('plan')}>What comes next, and ideas</Go>

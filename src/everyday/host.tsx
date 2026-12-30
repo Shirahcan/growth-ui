@@ -13,7 +13,11 @@ export type Place =
   | 'week' | 'news' | 'older' | 'writing' | 'plan' | 'idea' | 'ideas_out'
   | 'make' | 'start' | 'from_file' | 'from_template'
   /** `post`: where its words are changed. `post_live`: how it does, once readers can see it. */
-  | 'written' | 'post' | 'post_live' | 'post_old' | 'post_share' | 'post_earlier' | 'post_new' | 'post_results' | 'newsletter' | 'newsletter_new' | 'newsletter_results' | 'notice' | 'notice_new' | 'page' | 'page_new'
+  | 'written' | 'post' | 'post_live' | 'post_old' | 'post_share' | 'post_earlier' | 'post_new' | 'post_results' | 'newsletter' | 'newsletter_new' | 'newsletter_results'
+  /** `newsletter`: where its words are changed. `newsletter_send`: who, what, whether it arrives, when, and on its way. `newsletter_letter`: the email by itself. */
+  | 'newsletter_send' | 'newsletter_letter'
+  /** `welcome_one`: one row of welcome emails. `welcome_email`: one of them, `<uuid>/<number>` or `<uuid>/new`. */
+  | 'welcome' | 'welcome_one' | 'welcome_email' | 'notice' | 'notice_new' | 'page' | 'page_new'
   | 'people' | 'permission_ends' | 'bring' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
 
 export type Way = 'post' | 'email' | 'part' | 'words';
@@ -56,6 +60,8 @@ export interface EverydayHost {
   href: (place: Place, ref?: string) => string;
   go: (href: string) => void;
   writer: Writer | null;
+  /** The signed-in person's own address: "send me one" starts with it. */
+  me?: string;
   /** Shows something as its reader gets it. Unset: not offered. */
   reader?: (what: { kind: 'post' | 'newsletter' | 'notice' | 'page'; uuid: string; title: string }) => void;
 }

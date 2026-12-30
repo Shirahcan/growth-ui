@@ -21,7 +21,9 @@ export type Pick =
   | { type: 'user'; user_type: string; user_id: string; label?: string }
   | { type: 'list'; list: string; label?: string }
   | { type: 'audience'; audience: string; label?: string }
-  | { type: 'topic'; topic: string; label?: string };
+  | { type: 'topic'; topic: string; label?: string }
+  /** Who got a newsletter within that many days: mostly to leave out. */
+  | { type: 'mailed'; days: number; label?: string };
 
 export interface Target {
   mode: 'all' | 'specific';
@@ -44,7 +46,7 @@ interface Estimate { reach: number; left_out: Array<{ reason: string; label: str
 const same = (a: Pick, b: Pick) => JSON.stringify({ ...a, label: undefined }) === JSON.stringify({ ...b, label: undefined });
 
 /** A pick as the product's assistant returns it, given the label the admin will see on its chip. */
-function asPick(raw: unknown): Pick | null {
+export function asPick(raw: unknown): Pick | null {
   const t = (raw ?? {}) as Record<string, unknown>;
   const label = typeof t.name === 'string' && t.name !== '' ? t.name : undefined;
   if (t.type === 'segment' && typeof t.segment === 'string') return { type: 'segment', segment: t.segment, label };
@@ -169,7 +171,7 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
   const has = (p: Pick) => value[side].some((x) => same(x, p));
   const toggle = (p: Pick) => onChange({ ...value, mode: side === 'include' ? 'specific' : value.mode, [side]: has(p) ? value[side].filter((x) => !same(x, p)) : [...value[side], p] });
   const remove = (s: 'include' | 'exclude', p: Pick) => onChange({ ...value, [s]: value[s].filter((x) => !same(x, p)) });
-  const pill = (p: Pick) => p.label ?? ('segment' in p ? p.segment : 'list' in p ? p.list : 'audience' in p ? p.audience : 'topic' in p ? p.topic : p.user_id);
+  const pill = (p: Pick) => p.label ?? ('segment' in p ? p.segment : 'list' in p ? p.list : 'audience' in p ? p.audience : 'topic' in p ? p.topic : 'days' in p ? `Got one in the last ${p.days} days` : p.user_id);
 
   return (
     <div className="gr-stack">

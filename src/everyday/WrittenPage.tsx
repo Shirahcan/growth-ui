@@ -13,7 +13,7 @@ export interface WrittenItem {
   kind: WrittenKind;
   uuid: string;
   title: string;
-  state: 'draft' | 'scheduled' | 'live' | 'old_fact' | 'taken_off' | 'sending' | 'sent' | 'not_sent' | 'showing' | 'over' | 'open' | 'closed';
+  state: 'draft' | 'scheduled' | 'live' | 'old_fact' | 'taken_off' | 'sending' | 'stopped' | 'sent' | 'not_sent' | 'showing' | 'over' | 'open' | 'closed';
   at: string | null;
   by: string | null;
   audience: string | null;
@@ -48,6 +48,7 @@ export function standing(i: WrittenItem): { tone: Tone; words: string } {
     case 'old_fact': return { tone: 'act', words: 'Says something old' };
     case 'taken_off': return { tone: 'plain', words: 'Taken off the blog' };
     case 'sending': return { tone: 'new', words: 'On its way' };
+    case 'stopped': return { tone: 'act', words: 'Stopped half way' };
     case 'sent': return { tone: 'plain', words: 'Sent' };
     case 'not_sent': return { tone: 'act', words: 'Did not go out' };
     case 'showing': return { tone: 'good', words: i.at ? `Shows until ${day(i.at)}` : 'Shows' };
@@ -60,8 +61,9 @@ export function standing(i: WrittenItem): { tone: Tone; words: string } {
 /** What readers had already opens on how it does; anything else opens where it is written. */
 function placeOf(i: WrittenItem): Place {
   if (i.kind === 'post' && (i.state === 'live' || i.state === 'old_fact' || i.state === 'taken_off')) return 'post_live';
+  if (i.kind === 'newsletter' && i.state !== 'draft') return i.state === 'sent' ? 'newsletter_results' : 'newsletter_send';
 
-  return i.kind === 'newsletter' && i.state === 'sent' ? 'newsletter_results' : i.kind;
+  return i.kind;
 }
 
 /** What it is, since when, and whom it reached. */
@@ -136,8 +138,10 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
     }
     if (i.kind === 'newsletter') {
       return [open,
-        { label: 'See it as a reader', hidden: !reader || i.state !== 'sent', act: () => reader?.(i) },
-        { label: 'What became of it', to: href('newsletter_results', i.uuid), hidden: i.state !== 'sent' && i.state !== 'sending' },
+        { label: 'Send it', to: href('newsletter_send', i.uuid), hidden: !canEdit || i.state !== 'draft' },
+        { label: 'Read the email', to: href('newsletter_letter', i.uuid) },
+        { label: 'What became of it', to: href('newsletter_results', i.uuid), hidden: i.state !== 'sending' && i.state !== 'stopped' },
+        { label: 'Make a copy', hidden: !canEdit, act: () => void act(() => request('POST', `everyday/campaigns/${i.uuid}/again`, { to: 'same' }), 'The copy stands on top, not finished.') },
         number_,
         { label: 'Delete it', red: true, hidden: !canEdit || i.state !== 'draft', act: () => setAsking({ item: i, what: 'delete' }) },
       ];
@@ -186,6 +190,9 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
           )}
         </Card>
       )}
+      {kind === 'newsletter' ? (
+        <Card title="Welcome emails" says="What somebody new gets by itself, after saying yes."><Acts><Go to={href('welcome')}>Open them</Go></Acts></Card>
+      ) : null}
       {asking?.what === 'off' ? <TakeOffOf uuid={asking.item.uuid} onClose={() => setAsking(null)} onDone={() => { setAsking(null); again(); }} /> : null}
       {asking && asking.what !== 'off' ? <Sure item={asking.item} what={asking.what} onClose={() => setAsking(null)} onYes={async () => {
         const { item, what } = asking;

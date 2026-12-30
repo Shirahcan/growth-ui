@@ -37,7 +37,7 @@ function inOrder(items: PlanCalendarItem[], ends: Ends | null, month: string, pl
 
     return {
       key: `${i.kind}-${i.href}-${i.title}`, at: i.at ?? i.date ?? '', title: i.title || 'Without a title', says: WHAT[kind],
-      to: kind === 'campaign' ? place('newsletter', ref) : i.href.startsWith('blog/') ? place('post', ref) : place('plan'), verb: 'Open',
+      to: kind === 'campaign' ? place('newsletter_send', ref) : i.href.startsWith('blog/') ? place('post', ref) : place('plan'), verb: 'Open',
       pill: kind === 'idea' ? (i.href.startsWith('blog/') ? { tone: 'act', words: 'Being written' } : { tone: 'plain', words: 'Not written' }) : { tone: 'good', words: 'Goes out by itself' },
     };
   });

@@ -1,7 +1,9 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ComesNextPage, EarlierWords, EverydayProvider, GrowthProvider, IdeaPage, MakePage, NewsPage, OlderNews, OldNumberPage, PostPage, SharePost, StartPost, type PostOnTheBlog, ThisWeek, WritingPage, WrittenPage, type EverydayHost, type Writing } from '../src';
+import { ComesNextPage, EarlierWords, EverydayProvider, GrowthProvider, IdeaPage, MakePage, NewsPage, OlderNews, OldNumberPage, PostPage, SharePost, StartPost, type PostOnTheBlog, NewsletterBecame, SendNewsletter, type SendStep, ThisWeek, WelcomeEmail, WelcomeOne,WritingPage, WrittenPage, type EverydayHost, type Writing } from '../src';
+import { useState } from 'react';
 import { calendarFile } from '../src/everyday/ComesNext';
+import { choiceOf, kept } from '../src/everyday/newsletter/types';
 import { clock, day, moment } from '../src/everyday/words';
 
 const inDays = (n: number) => {
@@ -50,6 +52,150 @@ beforeEach(() => {
     if (a instanceof Error) throw a;
 
     return { data: a };
+  });
+});
+
+const LETTER = {
+  uuid: 'c1', kind: 'regular', subject: 'Your month', subject_b: null, subject_test: null, preheader: null, status: 'draft', designed: true, audience: 'applicants', topic: null, target: null, at: null as string | null,
+  sent_at: null, held: null as string | null, stopped: false, sent: 0, failed: 0, of: 0, left: null as number | null, a_day: 500, subjects: { each: 10, hours: 4, least: 200 }, ended_at: null, read: null as { by: string; at: string; still: boolean } | null,
+};
+const WHO = { reach: 828, everybody: 1240, groups: { applicants: 870 }, left: [{ why: 'had_theirs', people: 31, day: '2026-12-11T09:00:00Z' }, { why: 'paused', people: 11, day: null }] };
+const MAIL = { letter: { html: '<p>Hello</p>', text: 'Hello', subject: 'Your month', from: 'Portify' } };
+const ARRIVES = { checks: [{ key: 'casl_footer', label: 'x', pass: true, blocking: true, detail: '' }], links: { tried: 2, broken: [] as string[], unsure: [] as string[] }, pictures: [] as string[], known: { overall: 'green', at: '2026-12-29T09:00:00Z' } };
+const refusal = (message: string) => Object.assign(new Error(message), { response: { status: 422, data: { message } } });
+
+function Sending({ from }: { from: SendStep }) {
+  const [step, setStep] = useState<SendStep>(from);
+
+  return <SendNewsletter uuid="c1" step={step} onStep={setStep} />;
+}
+
+describe('Sending a newsletter', () => {
+  const campaign = (over: Partial<typeof LETTER> = {}) => ({ campaign: { ...LETTER, ...over } });
+
+  it('goes from who to its last look, and nothing is kept or sent before the press that says so', async () => {
+    answers = {
+      'GET everyday/campaigns/c1/letter': MAIL, 'GET everyday/campaigns/c1/arrives': { arrives: ARRIVES }, 'GET everyday/campaigns/c1': campaign({ read: { by: 'Ada', at: '2026-12-30T09:00:00Z', still: true } }),
+      'POST everyday/campaigns/c1/who': { who: WHO }, 'POST everyday/campaigns/c1/right': campaign(), 'POST everyday/campaigns/c1/leave': campaign(), 'PUT campaigns/c1': campaign(), 'GET everyday/opens-by-hour': { letters: 0, hours: [] },
+    };
+    mount(<Sending from="who" />);
+
+    expect(await screen.findByText('828 people get it')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Who does not get it, and why' }));
+    expect(await screen.findByText('31 asked for few emails')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Go back' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Everybody, 1,240' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'everyday/campaigns/c1/who', { audience: null, target: null }));
+    expect(request).not.toHaveBeenCalledWith('PUT', expect.anything(), expect.anything());
+    await waitFor(() => expect((screen.getByRole('button', { name: 'Go on' }) as HTMLButtonElement).disabled).toBe(false));
+    fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('PUT', 'campaigns/c1', { audience: null, target: null }));
+
+    fireEvent.click(await screen.findByRole('button', { name: 'It is right' }));
+    expect(await screen.findByText('Our name and postal address stand in it')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+    expect((await screen.findByRole('button', { name: 'Go on' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('radio', { name: /^Now/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Go on' }));
+    expect(await screen.findByRole('heading', { name: '828 people get it, 10 minutes after you press' })).toBeTruthy();
+    expect(screen.getByText(/It takes 2 days: 500 leave each day/)).toBeTruthy();
+    expect(request).not.toHaveBeenCalledWith('POST', 'everyday/campaigns/c1/leave', expect.anything());
+    fireEvent.click(screen.getByRole('button', { name: 'Send it' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'everyday/campaigns/c1/leave', {}));
+  });
+
+  it('cannot leave without a time, and says when nobody said it is right', async () => {
+    answers = { 'GET everyday/campaigns/c1': campaign(), 'POST everyday/campaigns/c1/who': { who: WHO } };
+    mount(<Sending from="last" />);
+    expect((await screen.findByRole('button', { name: 'Send it' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByText('Nobody has said yet that it is right')).toBeTruthy();
+  });
+
+  it('a link that does not open stops it until it is changed, or somebody says it opens', async () => {
+    answers = { 'GET everyday/campaigns/c1/arrives': { arrives: { ...ARRIVES, links: { tried: 2, broken: ['https://gone.example/a'], unsure: [] } } }, 'GET everyday/campaigns/c1': campaign(), 'POST everyday/campaigns/c1/link': refusal('Write the whole address, starting with https://'), 'GET everyday/opens-by-hour': { letters: 0, hours: [] } };
+    mount(<Sending from="arrive" />);
+    expect(await screen.findByRole('heading', { name: 'It cannot go out yet' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Go on' })).toBeNull();
+    fireEvent.change(screen.getByLabelText(/The right address/), { target: { value: 'portify' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use it, check again' }));
+    expect(await screen.findByText('Write the whole address, starting with https://')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'It opens for me, go on' }));
+    expect(await screen.findByRole('button', { name: 'Go on' })).toBeTruthy();
+  });
+
+  it('is taken back while it waits, and says so when it has just left', async () => {
+    answers = { 'GET everyday/campaigns/c1': campaign({ status: 'scheduled', at: new Date(Date.now() + 8.5 * 60_000).toISOString() }), 'POST everyday/campaigns/c1/take-back': refusal('It has just left, so it cannot be taken back.') };
+    mount(<Sending from="last" />);
+    expect(await screen.findByRole('heading', { name: 'It leaves in 9 minutes' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Wait, take it back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Take it back' }));
+    expect(await screen.findByText('It has just left, so it cannot be taken back.')).toBeTruthy();
+  });
+
+  it('one that stopped goes on by itself, and is left there only after a yes', async () => {
+    answers = { 'GET everyday/campaigns/c1': campaign({ status: 'sending', stopped: true, held: 'The email service does not answer.', sent: 310, of: 828, left: 518 }), 'POST everyday/campaigns/c1/leave-it-there': campaign() };
+    mount(<Sending from="last" />);
+    expect(await screen.findByRole('heading', { name: 'It stopped after 310 people' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Leave it there' }));
+    const win = within(await screen.findByRole('dialog'));
+    expect(win.getByText('The 518 who are left do not get it. 310 people have it already.')).toBeTruthy();
+    expect(request).not.toHaveBeenCalledWith('POST', 'everyday/campaigns/c1/leave-it-there', {});
+    fireEvent.click(win.getByRole('button', { name: 'Leave it there' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'everyday/campaigns/c1/leave-it-there', {}));
+  });
+
+  it('says what became of it, unknown as unknown, and writes to those who did not open it', async () => {
+    answers = {
+      'GET campaigns/c1/stats': { stats: { sent: 828, recipients: 828, failed: 0, delivered: 819, bounced: { hard: 9, soft: 4 }, opened: 403, clicked: 96, unsubscribed: 4, complaints: 0, links: [{ url: 'https://x/a', title: 'What an invitation asks', people: 61 }], booked: 3, detail: true } },
+      'GET everyday/campaigns/c1': campaign({ status: 'sent', sent: 828, of: 828 }), 'POST everyday/campaigns/c1/again': { campaign: { uuid: 'c9' } },
+    };
+    const { unmount } = mount(<NewsletterBecame uuid="c1" bookedMeans="opened a case" />);
+    expect(await screen.findByRole('heading', { name: 'It did not reach 13 people' })).toBeTruthy();
+    expect(screen.getByText('What an invitation asks')).toBeTruthy();
+    expect(screen.getByText('3 people opened a case after pressing a link in it.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Write to those who did not open it' }));
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/g/newsletter_send/c9'));
+    unmount();
+
+    answers = { 'GET campaigns/c1/stats': { stats: { sent: 212, delivered: 212, bounced: null, opened: 103, clicked: 9, unsubscribed: null, complaints: null, links: [], detail: false } }, 'GET everyday/campaigns/c1': campaign({ status: 'sent', sent: 212 }) };
+    mount(<NewsletterBecame uuid="c1" />);
+    expect(await screen.findByText('Not known')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Write to those who did not open it' })).toBeNull();
+  });
+
+  it('keeps an audience with somebody left out as one pick, and reads it back the same', () => {
+    const out = [{ type: 'mailed' as const, days: 7, label: 'Lately' }];
+    const c = { audience: 'applicants', picks: [], out };
+    expect(kept(c)).toEqual({ audience: null, target: { mode: 'specific', include: [{ type: 'audience', audience: 'applicants' }], exclude: out } });
+    expect(choiceOf(kept(c))).toEqual(c);
+    expect(kept({ audience: null, picks: [], out })).toEqual({ audience: null, target: { mode: 'all', include: [], exclude: out } });
+  });
+});
+
+describe('Welcome emails', () => {
+  const email = (n: number, hours: number, subject: string) => ({ n, hours, subject, preheader: null, html: '<p>Hello there.</p>', sent: 100, seen: 90, opened: 60 });
+  const series = { uuid: 'w1', name: 'For everybody new', on: true, for: { kind: 'any', value: null, label: null }, inside: 74, done: 3, emails: [email(1, 0, 'Welcome'), email(2, 72, 'Which way'), email(3, 168, 'Ask us')] };
+
+  it('says what somebody gets and when, and is switched off only after a yes', async () => {
+    answers = { 'GET everyday/welcome/w1': { series }, 'POST everyday/welcome/w1/turn': { series } };
+    mount(<WelcomeOne uuid="w1" />);
+    expect(await screen.findByText('At once: Welcome')).toBeTruthy();
+    expect(screen.getByText('After 10 days: Ask us')).toBeTruthy();
+    expect(screen.getAllByText('Opened by 60 of 90')).toHaveLength(3);
+    fireEvent.click(screen.getByRole('button', { name: 'Switch it off' }));
+    const win = within(await screen.findByRole('dialog'));
+    expect(win.getByText(/74 people are in the middle/)).toBeTruthy();
+    fireEvent.click(win.getByRole('button', { name: 'Switch it off' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'everyday/welcome/w1/turn', { on: false }));
+  });
+
+  it('one email is changed by itself, its wait in days', async () => {
+    answers = { 'GET everyday/welcome/w1': { series }, 'PUT everyday/welcome/w1/emails/2': { series } };
+    mount(<WelcomeEmail uuid="w1" n={2} />);
+    fireEvent.change(await screen.findByLabelText(/Days after the one before/), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('PUT', 'everyday/welcome/w1/emails/2', expect.objectContaining({ subject: 'Which way', hours: 120 })));
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/g/welcome_one/w1'));
   });
 });
 
