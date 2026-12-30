@@ -107,7 +107,7 @@ export function WhoStep({ letter, choice, onChoice, onDone }: { letter: Newslett
   );
 }
 
-function Taken({ label, picks, onLess }: { label: string; picks: Pick[]; onLess: (p: Pick) => void }) {
+export function Taken({ label, picks, onLess }: { label: string; picks: Pick[]; onLess: (p: Pick) => void }) {
   return (
     <>
       <p className="ge-label">{label}</p>
@@ -118,9 +118,10 @@ function Taken({ label, picks, onLess }: { label: string; picks: Pick[]; onLess:
   );
 }
 
-function Find({ choice, onChoice, onClose }: { choice: Choice; onChoice: (c: Choice) => void; onClose: () => void }) {
+/** `accounts`: only people who have an account, for something shown inside the product (no lists, nobody left out). */
+export function Find({ choice, onChoice, onClose, accounts = false }: { choice: Choice; onChoice: (c: Choice) => void; onClose: () => void; accounts?: boolean }) {
   const { words } = useGrowth();
-  const lists = useRead<{ lists: AList[] }>('audience/lists');
+  const lists = useRead<{ lists: AList[] }>(accounts ? null : 'audience/lists');
   const groups = useRead<{ groups: Group[] }>('audience/platform-groups');
   const [typed, setTyped] = useState('');
   const [asked, setAsked] = useState('');
@@ -147,14 +148,14 @@ function Find({ choice, onChoice, onClose }: { choice: Choice; onChoice: (c: Cho
     ...(side === 'picks' ? { audience: null } : {}),
     [side]: isIn(choice[side], p) ? choice[side].filter((x) => !samePick(x, p)) : [...choice[side], p],
   });
-  const reading = (lists.data === null && !lists.failed) || (groups.data === null && !groups.failed);
+  const reading = (!accounts && lists.data === null && !lists.failed) || (groups.data === null && !groups.failed);
 
   return (
-    <Win title="A list, a group or a person" onClose={onClose} acts={<Press look="go" onClick={onClose}>Done</Press>}>
+    <Win title={accounts ? 'One group or one person' : 'A list, a group or a person'} onClose={onClose} acts={<Press look="go" onClick={onClose}>Done</Press>}>
       <Field label="Find">{(id) => <input id={id} type="search" className={FIELD} maxLength={120} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="A name" />}</Field>
       {lists.failed ? <Say tone="warn">Our lists could not be read just now.</Say> : null}
       {groups.failed ? <Say tone="warn">{words.product}’s groups could not be read just now.</Say> : null}
-      {reading ? <Bones what="lists and groups" /> : found.length === 0 ? <Say>{typed.trim() ? `Nothing here is called “${typed.trim()}”.` : 'There is no list yet.'}</Say> : (
+      {reading ? <Bones what={accounts ? 'the groups' : 'lists and groups'} /> : found.length === 0 ? <Say>{typed.trim() ? `${accounts ? 'Nobody' : 'Nothing'} here is called “${typed.trim()}”.` : accounts ? 'Write a name.' : 'There is no list yet.'}</Say> : (
         <Rows label="What we found">
           {found.map((f) => {
             const taken = isIn(choice.picks, f.pick);
@@ -163,10 +164,14 @@ function Find({ choice, onChoice, onClose }: { choice: Choice; onChoice: (c: Cho
           })}
         </Rows>
       )}
-      <p className="ge-label">Leave out</p>
-      <div className="ge-chips" role="group" aria-label="Leave out">
-        {outs.map((o) => <button key={o.name} type="button" role="checkbox" aria-checked={isIn(choice.out, o.pick)} className={`ge-chip${isIn(choice.out, o.pick) ? ' ge-on' : ''}`} onClick={() => flip('out', o.pick)}>{o.name}</button>)}
-      </div>
+      {accounts ? null : (
+        <>
+          <p className="ge-label">Leave out</p>
+          <div className="ge-chips" role="group" aria-label="Leave out">
+            {outs.map((o) => <button key={o.name} type="button" role="checkbox" aria-checked={isIn(choice.out, o.pick)} className={`ge-chip${isIn(choice.out, o.pick) ? ' ge-on' : ''}`} onClick={() => flip('out', o.pick)}>{o.name}</button>)}
+          </div>
+        </>
+      )}
     </Win>
   );
 }

@@ -146,9 +146,16 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
         { label: 'Delete it', red: true, hidden: !canEdit || i.state !== 'draft', act: () => setAsking({ item: i, what: 'delete' }) },
       ];
     }
-    if (i.kind === 'notice') return [open, number_, { label: 'Stop showing it', red: true, hidden: !canEdit || i.state !== 'showing', act: () => setAsking({ item: i, what: 'end' }) }];
+    if (i.kind === 'notice') {
+      return [open,
+        { label: 'Write it again', hidden: !canEdit || i.state === 'draft', act: () => void act(() => request('POST', `everyday/notices/${i.uuid}/again`, {}), 'The copy stands on top, not finished.') },
+        number_,
+        { label: 'Stop showing it', red: true, hidden: !canEdit || i.state !== 'showing', act: () => setAsking({ item: i, what: 'end' }) },
+        { label: 'Delete it', red: true, hidden: !canEdit || i.state !== 'draft', act: () => setAsking({ item: i, what: 'delete' }) },
+      ];
+    }
 
-    return [open, { label: 'Copy its address', hidden: !i.address, act: () => copy(i.address!, 'Its address is copied.') }, number_];
+    return [open, { label: 'Change it', to: href('page_edit', i.uuid), hidden: !canEdit }, { label: 'Copy its address', hidden: !i.address, act: () => copy(i.address!, 'Its address is copied.') }, number_];
   };
 
   const none = kind !== null && list.counts[kind] === 0 && asked === '' && data !== null ? NONE[kind] : null;
@@ -197,7 +204,7 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
       {asking && asking.what !== 'off' ? <Sure item={asking.item} what={asking.what} onClose={() => setAsking(null)} onYes={async () => {
         const { item, what } = asking;
         const at = item.kind === 'post' ? `blog/posts/${item.uuid}` : item.kind === 'notice' ? `announcements/${item.uuid}` : `campaigns/${item.uuid}`;
-        await act(() => (what === 'delete' ? request('DELETE', at) : request('POST', `${at}/end`, {})), what === 'delete' ? 'It is deleted.' : 'Nobody sees it any more.');
+        await act(() => (what === 'delete' ? request('DELETE', item.kind === 'notice' ? `everyday/notices/${item.uuid}` : at) : request('POST', `${at}/end`, {})), what === 'delete' ? 'It is deleted.' : 'Nobody sees it any more.');
         setAsking(null);
       }} /> : null}
     </div>

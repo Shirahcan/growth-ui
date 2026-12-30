@@ -53,6 +53,11 @@
 .ge-words { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 62ch; max-height: 60vh; overflow-y: auto; position: relative; }
 .ge-picture { display: block; width: 100%; height: auto; margin-top: 14px; border-radius: 16px; border: 1px solid var(--ge-line); }
 .ge-choose { margin-top: 14px; }
+.ge-say > .ge-words { display: block; }
+.ge-say > .ge-soft { display: block; margin-top: 8px; }
+.ge-address { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.ge-address .ge-field { flex: 1 1 220px; width: auto; min-width: 0; }
+.ge-field.ge-file { height: auto; padding: 10px 12px; }
 .ge-older { margin-top: 14px; }
 .ge-card > .ge-pill { margin-bottom: 0; }
 .ge-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }

@@ -6,6 +6,8 @@ export interface LandingPage {
   headline: string;
   intro: string | null;
   question_label: string | null;
+  /** What its form asks beside the email ("name", "country"); null, a page from before, asks for the full name. */
+  asks?: string[] | null;
   button_label: string;
   consent_label: string;
   audience: string;

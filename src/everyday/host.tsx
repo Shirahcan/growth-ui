@@ -17,7 +17,9 @@ export type Place =
   /** `newsletter`: where its words are changed. `newsletter_send`: who, what, whether it arrives, when, and on its way. `newsletter_letter`: the email by itself. */
   | 'newsletter_send' | 'newsletter_letter'
   /** `welcome_one`: one row of welcome emails. `welcome_email`: one of them, `<uuid>/<number>` or `<uuid>/new`. */
-  | 'welcome' | 'welcome_one' | 'welcome_email' | 'notice' | 'notice_new' | 'page' | 'page_new'
+  | 'welcome' | 'welcome_one' | 'welcome_email' | 'notice' | 'notice_new'
+  /** `page`: what it brings. `page_edit`: its three steps. `page_design`: where it is laid out by hand. `signed_up`: who came through it, `<its address>|<its name>`. */
+  | 'page' | 'page_new' | 'page_edit' | 'page_design' | 'signed_up' | 'blog'
   | 'people' | 'permission_ends' | 'bring' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
 
 export type Way = 'post' | 'email' | 'part' | 'words';
@@ -56,7 +58,40 @@ export interface Writer {
   waiting: () => Promise<Writing[]>;
 }
 
+/** What became of a notice: the product shows it, so the product counts. Null: not known, or not asked. */
+export interface NoticeNumbers {
+  should: number | null;
+  saw: number;
+  pressed: number | null;
+  said: number | null;
+}
+
+/** What only the product knows about notices inside it. */
+export interface NoticeHost {
+  /** The kinds of people with an account; together they are everybody. */
+  groups: { key: string; label: string }[];
+  /** Null while the product has not begun to show it. */
+  numbers: (uuid: string) => Promise<NoticeNumbers | null>;
+  /** Its assistant writes the words, because somebody asked. */
+  write?: (about: string) => Promise<{ title: string; words: string; button: string; link: string }>;
+}
+
+/** What only the product knows about sign-up pages: it sends their emails and takes in the file. */
+export interface SignUpHost {
+  /** What a new page asks a yes to. */
+  consent: string;
+  uploadFile: (page: string, file: File) => Promise<unknown>;
+  mostMb: number;
+  write?: (about: string, audience: string) => Promise<{ headline: string; intro: string }>;
+  /** The emails somebody gets who signs up, as they arrive. `change` leads to where their words are changed. */
+  emails: (page: { headline: string; gives: 'none' | 'file' | 'booking_link' }) => Promise<{ when: string; subject: string; from: string; html: string; text: string; change?: string }[]>;
+  /** A page can be laid out by hand. */
+  design: boolean;
+}
+
 export interface EverydayHost {
+  notices?: NoticeHost;
+  signUp?: SignUpHost;
   href: (place: Place, ref?: string) => string;
   go: (href: string) => void;
   writer: Writer | null;

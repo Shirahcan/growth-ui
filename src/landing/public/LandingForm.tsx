@@ -2,8 +2,11 @@ import React, { useLayoutEffect, useRef, useState, type FormEvent, type ReactNod
 
 /** What the visitor typed, as the product's submit port receives it. */
 export interface LandingFormFields {
+  /** Empty on a page that does not ask for it. */
   full_name: string;
   email: string;
+  /** Only from a page that asks for it. */
+  country?: string | null;
   answer: string | null;
   consent: boolean;
   turnstile_token: string | null;
@@ -17,6 +20,9 @@ export interface LandingFormResult {
 
 export interface LandingFormWords {
   name: string;
+  /** A page that says what it asks (`asks`) asks for the first name only. */
+  firstName: string;
+  country: string;
   email: string;
   sending: string;
   preview: string;
@@ -25,6 +31,8 @@ export interface LandingFormWords {
 
 export const DEFAULT_LANDING_FORM_WORDS: LandingFormWords = {
   name: 'Full name',
+  firstName: 'First name',
+  country: 'Country',
   email: 'Email',
   sending: 'Sending...',
   preview: 'This is a preview, so nothing was sent.',
@@ -38,6 +46,8 @@ export const DEFAULT_LANDING_FORM_WORDS: LandingFormWords = {
 
 export interface LandingFormProps {
   questionLabel: string | null;
+  /** What it asks beside the email ("name", "country"). Null or unset, a page from before, asks for the full name. */
+  asks?: string[] | null;
   buttonLabel: string;
   consentLabel: string;
   /** Sends the fields to the product (its public submit route); a refusal throws with the reason to show. */
@@ -72,9 +82,12 @@ const plainReason = (error: unknown): string | null => (error instanceof Error ?
  * phone, where the form is usable before the page settles; a host that remounts its tree once it is ready would lose
  * what was typed and the cursor. The fields are copied out as the form unmounts and put back as it mounts.
  */
-export function LandingForm({ questionLabel, buttonLabel, consentLabel, submit, onAfterSend, humanCheck, reasonFor = plainReason, preview = false, words, look = 'default' }: LandingFormProps): React.JSX.Element {
+export function LandingForm({ questionLabel, asks = null, buttonLabel, consentLabel, submit, onAfterSend, humanCheck, reasonFor = plainReason, preview = false, words, look = 'default' }: LandingFormProps): React.JSX.Element {
   const w = { ...DEFAULT_LANDING_FORM_WORDS, ...(words ?? {}) };
   const outlined = look === 'outlined';
+  const asksName = asks === null || asks.includes('name');
+  const asksCountry = asks !== null && asks.includes('country');
+  const nameLabel = asks === null ? w.name : w.firstName;
   // Outlined fields show their label inside them, so it is also the placeholder.
   const hint = (label: string): string | undefined => (outlined ? label : undefined);
   const needsToken = Boolean(humanCheck) && !preview;
@@ -104,7 +117,7 @@ export function LandingForm({ questionLabel, buttonLabel, consentLabel, submit, 
       const fields = new FormData(form);
       const active = document.activeElement;
       carried = {
-        values: ['full_name', 'email', 'answer'].map((name) => [name, String(fields.get(name) ?? '')]),
+        values: ['full_name', 'email', 'country', 'answer'].map((name) => [name, String(fields.get(name) ?? '')]),
         consent: fields.get('consent') === 'on',
         focused: active instanceof HTMLInputElement || active instanceof HTMLTextAreaElement ? active.name || null : null,
       };
@@ -125,6 +138,7 @@ export function LandingForm({ questionLabel, buttonLabel, consentLabel, submit, 
       const res = await submit({
         full_name: String(fields.get('full_name') ?? ''),
         email: String(fields.get('email') ?? ''),
+        ...(asksCountry ? { country: String(fields.get('country') ?? '') || null } : {}),
         answer: String(fields.get('answer') ?? '') || null,
         consent: fields.get('consent') === 'on',
         turnstile_token: token || null,
@@ -151,14 +165,22 @@ export function LandingForm({ questionLabel, buttonLabel, consentLabel, submit, 
 
   return (
     <form ref={formRef} id="sign-up" onSubmit={onSubmit} className={outlined ? 'gr-landing-form gr-landing-form--outlined' : 'gr-landing-form'} data-page-signup>
-      <div className="gr-landing-field">
-        <label htmlFor="go-name" className="gr-landing-label">{w.name}</label>
-        <input id="go-name" name="full_name" required autoComplete="name" placeholder={hint(w.name)} className="gr-landing-input" />
-      </div>
+      {asksName ? (
+        <div className="gr-landing-field">
+          <label htmlFor="go-name" className="gr-landing-label">{nameLabel}</label>
+          <input id="go-name" name="full_name" required autoComplete={asks === null ? 'name' : 'given-name'} placeholder={hint(nameLabel)} className="gr-landing-input" />
+        </div>
+      ) : null}
       <div className="gr-landing-field">
         <label htmlFor="go-email" className="gr-landing-label">{w.email}</label>
         <input id="go-email" name="email" type="email" required autoComplete="email" placeholder={hint(w.email)} className="gr-landing-input" />
       </div>
+      {asksCountry ? (
+        <div className="gr-landing-field">
+          <label htmlFor="go-country" className="gr-landing-label">{w.country}</label>
+          <input id="go-country" name="country" autoComplete="country-name" maxLength={80} placeholder={hint(w.country)} className="gr-landing-input" />
+        </div>
+      ) : null}
       {questionLabel ? (
         <div className="gr-landing-field">
           <label htmlFor="go-answer" className="gr-landing-label">{questionLabel}</label>
