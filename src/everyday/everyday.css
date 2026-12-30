@@ -53,6 +53,9 @@
 .ge-words { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 62ch; max-height: 60vh; overflow-y: auto; position: relative; }
 .ge-picture { display: block; width: 100%; height: auto; margin-top: 14px; border-radius: 16px; border: 1px solid var(--ge-line); }
 .ge-choose { margin-top: 14px; }
+.ge-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ge-on-phone { display: none; }
+@media (max-width: 640px) { .ge-on-phone { display: block; margin-top: 8px; } }
 .ge-say > .ge-words { display: block; }
 .ge-say > .ge-soft { display: block; margin-top: 8px; }
 .ge-address { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }

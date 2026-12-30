@@ -25,11 +25,17 @@ export interface Mapping {
   audience: string;
   /** A value in the audience column => one of the product's audiences ("study" => "applicants"). */
   audienceMap: Record<string, string>;
+  /** The same reason for everybody ("client", "enquiry"), when no column says it. */
+  typeForAll?: string;
+  /** The same audience for everybody, when no column says it. */
+  audienceForAll?: string;
 }
 
 export interface Preview {
   counts: Record<'can_ask' | 'already_subscribed' | 'suppressed' | 'duplicates' | 'invalid_email' | 'no_consent', number>;
   reasons: Record<string, number>;
+  /** Lines of the file with no address or no day. */
+  incomplete?: { line: number; why: 'address' | 'day' }[];
 }
 
 export interface ImportFlow {
@@ -45,7 +51,8 @@ export interface ImportFlow {
   progress: { sent: number; total: number } | null;
   /** Rows are going out now (the start button waits). */
   sending: boolean;
-  started: { uuid: string; imported: number } | null;
+  /** `list`: the list its people stand on, when the service named it. */
+  started: { uuid: string; imported: number; list?: string } | null;
   /** Why growth-service refused the last check or start, in its own words (a setting not chosen yet, a list
    *  too long). Drawn on the step itself: a host's error surface may stay out of a 422, believing a form shows it. */
   refusal: { step: 'preview' | 'start'; message: string } | null;
@@ -77,8 +84,10 @@ const EMPTY_MAPPING: Mapping = { email: '', name: '', type: '', date: '', audien
 /** A best guess from the header, so the common file needs no mapping at all. */
 function guess(header: string[]): Mapping {
   const find = (...words: string[]) => header.find((h) => words.some((w) => h.toLowerCase().includes(w))) ?? '';
+  // "Last name" and "Birthday" are no day somebody paid.
+  const date = header.find((h) => /date|when|last|paid on|day/i.test(h) && !/name|birth/i.test(h)) ?? '';
 
-  return { ...EMPTY_MAPPING, email: find('mail'), name: find('name'), type: find('type', 'reason', 'relationship'), date: find('date', 'when', 'last'), audience: find('interest', 'audience', 'segment') };
+  return { ...EMPTY_MAPPING, email: find('mail'), name: find('name'), type: find('type', 'reason', 'relationship'), date, audience: find('interest', 'audience', 'segment') };
 }
 
 export function useImportFlow(): ImportFlow {
@@ -95,7 +104,7 @@ export function useImportFlow(): ImportFlow {
   const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
   const [sending, setSending] = useState(false);
   const [batch, setBatch] = useState<{ uuid: string; nextChunk: number } | null>(null);
-  const [started, setStarted] = useState<{ uuid: string; imported: number } | null>(null);
+  const [started, setStarted] = useState<ImportFlow['started']>(null);
   const [refusal, setRefusal] = useState<ImportFlow['refusal']>(null);
 
   /** A refusal is said on the step; anything else goes to the host's error surface. */
@@ -136,9 +145,9 @@ export function useImportFlow(): ImportFlow {
     return csv.rows.map((r) => ({
       email: e >= 0 ? r[e] : '',
       name: n >= 0 ? r[n] || null : null,
-      type: t >= 0 ? r[t] || null : null,
+      type: t >= 0 ? r[t] || null : mapping.typeForAll || null,
       date: d >= 0 ? r[d] || null : null,
-      audience: a >= 0 ? mapping.audienceMap[r[a] ?? ''] ?? null : null,
+      audience: a >= 0 ? mapping.audienceMap[r[a] ?? ''] ?? null : mapping.audienceForAll || null,
     }));
   }, [csv, mapping]);
 
@@ -156,11 +165,12 @@ export function useImportFlow(): ImportFlow {
     setPreviewing(true);
     setRefusal(null);
     try {
-      const sum: Preview = { counts: { can_ask: 0, already_subscribed: 0, suppressed: 0, duplicates: 0, invalid_email: 0, no_consent: 0 }, reasons: {} };
-      for (const part of chunks) {
-        const p = unwrap(await request<Envelope<Preview>>('POST', 'audience/imports/preview', { rows: part, consent_mode: mode, has_proof: proofRef !== null }));
+      const sum: Preview = { counts: { can_ask: 0, already_subscribed: 0, suppressed: 0, duplicates: 0, invalid_email: 0, no_consent: 0 }, reasons: {}, incomplete: [] };
+      for (const [n, part] of chunks.entries()) {
+        const p = unwrap(await request<Envelope<Pick<Preview, 'counts' | 'reasons'> & { incomplete?: { row: number; why: 'address' | 'day' }[] }>>('POST', 'audience/imports/preview', { rows: part, consent_mode: mode, has_proof: proofRef !== null }));
         (Object.keys(sum.counts) as Array<keyof Preview['counts']>).forEach((k) => (sum.counts[k] += p.counts[k] ?? 0));
         Object.entries(p.reasons).forEach(([k, v]) => (sum.reasons[k] = (sum.reasons[k] ?? 0) + v));
+        (p.incomplete ?? []).forEach((i) => sum.incomplete?.push({ line: csv?.lines?.[n * CHUNK + i.row] ?? n * CHUNK + i.row + 2, why: i.why }));
       }
       setPreview(sum);
     } catch (e) {
@@ -168,7 +178,7 @@ export function useImportFlow(): ImportFlow {
     } finally {
       setPreviewing(false);
     }
-  }, [chunks, mode, proofRef, request, fail]);
+  }, [chunks, csv, mode, proofRef, request, fail]);
 
   const start = useCallback(async () => {
     if (!mode || sending) return;
@@ -188,8 +198,8 @@ export function useImportFlow(): ImportFlow {
         setBatch(current);
         setProgress({ sent: Math.min(i * CHUNK, rows.length), total: rows.length });
       }
-      const done = unwrap(await request<Envelope<{ import: { uuid: string; imported_count: number } }>>('POST', `audience/imports/${current.uuid}/start`, {}));
-      setStarted({ uuid: done.import.uuid, imported: done.import.imported_count });
+      const done = unwrap(await request<Envelope<{ import: { uuid: string; imported_count: number; list_uuid?: string | null } }>>('POST', `audience/imports/${current.uuid}/start`, {}));
+      setStarted({ uuid: done.import.uuid, imported: done.import.imported_count, list: done.import.list_uuid ?? undefined });
     } catch (e) {
       fail('start', e); // the batch and the next chunk are kept: running start() again resumes
     } finally {

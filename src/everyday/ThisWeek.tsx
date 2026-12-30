@@ -19,7 +19,8 @@ export interface News {
 }
 
 export type Waiting =
-  | { kind: 'old_fact' | 'page_not_read' | 'asking'; ref: string; title: string; detail?: string | null }
+  | { kind: 'old_fact' | 'page_not_read'; ref: string; title: string; detail?: string | null }
+  | { kind: 'asking'; ref: string; title: string; list?: string | null }
   | { kind: 'permission_ends'; people: number; at: string }
   | { kind: 'not_sent' | 'stopped'; ref: string; title: string; detail: string | null; what: string }
   | { kind: 'draft'; what: 'post' | 'newsletter'; ref: string; title: string; at: string | null; by: string | null };
@@ -163,7 +164,7 @@ function OneWait({ wait: w }: { wait: Waiting }) {
     case 'stopped':
       return <Row wide name={`${quoted(w.title)} stopped half way`} says={w.detail ?? 'Something keeps it back'}><Go to={href('newsletter_send', w.ref)}>Look at it</Go></Row>;
     case 'asking':
-      return <Row wide name={`We are asking the people of ${quoted(w.title)}`} says="Whoever says yes comes to our list"><Go to={href('people', 'imports')}>Open</Go></Row>;
+      return <Row wide name={`We are asking the people of ${quoted(w.title)}`} says="Whoever says yes comes to our list"><Go to={w.list ? href('list', w.list) : href('lists')}>Open</Go></Row>;
     case 'draft':
       return <Row wide name={`${quoted(w.title)} is not finished`} says={`${w.what === 'post' ? 'A post' : 'A newsletter'}${w.at ? `, changed ${when(w.at)}` : ''}${w.by ? ` by ${w.by}` : ''}`}><Go to={href(w.what, w.ref)}>Go on</Go></Row>;
   }

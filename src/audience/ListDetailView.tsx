@@ -3,6 +3,7 @@ import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { Tile, rate } from '../stats/StatsParts';
 import { Button, Card, Dialog, Empty, Field, INPUT, Kebab, LoadError, Loading, copyText } from '../ui/primitives';
+import { saveListFile, type ListExport } from './listFile';
 
 /** growth-service `GET audience/lists/{uuid}` (2026-12-16). */
 interface ListDetail {
@@ -120,16 +121,8 @@ export function ListDetailView({ uuid, onBack, onImport }: { uuid: string; onBac
 
   async function exportCsv() {
     try {
-      const data = unwrap(await request<Envelope<{ name: string; rows: Array<Record<string, string | null>>; total: number; complete: boolean }>>('GET', `audience/lists/${encodeURIComponent(uuid)}/export`));
-      const cols = ['email', 'status', 'consent_basis', 'consent_date', 'added_to_list'];
-      const cell = (v: string | null | undefined) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const csv = [cols.join(','), ...data.rows.map((r) => cols.map((c) => cell(r[c])).join(','))].join('\r\n');
-      const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `${data.name.replace(/[^A-Za-z0-9_-]+/g, '-') || 'list'}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
+      const data = unwrap(await request<Envelope<ListExport>>('GET', `audience/lists/${encodeURIComponent(uuid)}/export`));
+      saveListFile(data);
       notify(data.complete ? `Exported ${data.total.toLocaleString()} people.` : `Exported the first ${data.rows.length.toLocaleString()} of ${data.total.toLocaleString()} people.`);
     } catch (e) {
       onError(e);

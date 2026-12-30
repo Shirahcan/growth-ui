@@ -6,6 +6,8 @@
 export interface Csv {
   header: string[];
   rows: string[][];
+  /** The line of the file each row stands on, as a spreadsheet numbers it: the first row is line 1. */
+  lines?: number[];
 }
 
 export const MAX_ROWS = 50000;
@@ -55,7 +57,9 @@ export function parseCsv(text: string): Csv {
     records.push(record);
   }
 
-  const nonEmpty = records.filter((r) => r.some((v) => v.trim() !== ''));
+  const filled = (r: string[]) => r.some((v) => v.trim() !== '');
+  const lines = records.flatMap((r, i) => (filled(r) ? [i + 1] : [])).slice(1);
+  const nonEmpty = records.filter(filled);
   const header = (nonEmpty.shift() ?? []).map((h) => h.trim());
   if (header.length === 0 || header.every((h) => h === '')) {
     throw new CsvError('The first row must name the columns (for example Email, Name, Type, Date).');
@@ -64,5 +68,5 @@ export function parseCsv(text: string): Csv {
     throw new CsvError(`The list has more than ${MAX_ROWS.toLocaleString()} rows. Split it into smaller files.`);
   }
 
-  return { header, rows: nonEmpty.map((r) => header.map((_, i) => (r[i] ?? '').trim())) };
+  return { header, rows: nonEmpty.map((r) => header.map((_, i) => (r[i] ?? '').trim())), lines };
 }

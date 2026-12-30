@@ -22,6 +22,8 @@ export type Pick =
   | { type: 'list'; list: string; label?: string }
   | { type: 'audience'; audience: string; label?: string }
   | { type: 'topic'; topic: string; label?: string }
+  /** A group somebody kept: its people are found new each time. */
+  | { type: 'saved'; segment_uuid: string; label?: string }
   /** Who got a newsletter within that many days: mostly to leave out. */
   | { type: 'mailed'; days: number; label?: string };
 
@@ -171,7 +173,7 @@ export function TargetPicker({ value, onChange, kind = 'newsletter' }: { value: 
   const has = (p: Pick) => value[side].some((x) => same(x, p));
   const toggle = (p: Pick) => onChange({ ...value, mode: side === 'include' ? 'specific' : value.mode, [side]: has(p) ? value[side].filter((x) => !same(x, p)) : [...value[side], p] });
   const remove = (s: 'include' | 'exclude', p: Pick) => onChange({ ...value, [s]: value[s].filter((x) => !same(x, p)) });
-  const pill = (p: Pick) => p.label ?? ('segment' in p ? p.segment : 'list' in p ? p.list : 'audience' in p ? p.audience : 'topic' in p ? p.topic : 'days' in p ? `Got one in the last ${p.days} days` : p.user_id);
+  const pill = (p: Pick) => p.label ?? ('segment' in p ? p.segment : 'list' in p ? p.list : 'audience' in p ? p.audience : 'topic' in p ? p.topic : 'days' in p ? `Got one in the last ${p.days} days` : 'segment_uuid' in p ? 'A saved audience' : p.user_id);
 
   return (
     <div className="gr-stack">

@@ -20,7 +20,10 @@ export type Place =
   | 'welcome' | 'welcome_one' | 'welcome_email' | 'notice' | 'notice_new'
   /** `page`: what it brings. `page_edit`: its three steps. `page_design`: where it is laid out by hand. `signed_up`: who came through it, `<its address>|<its name>`. */
   | 'page' | 'page_new' | 'page_edit' | 'page_design' | 'signed_up' | 'blog'
-  | 'people' | 'permission_ends' | 'bring' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
+  /** `on_list`: the people of one list, `<uuid>|<its name>`. `list`: how it stands. `list_again` and `permission_ends`: the last question to them. `group_new`, `group`: whose people are found new each time. */
+  | 'people' | 'person' | 'on_list' | 'lists' | 'list' | 'list_again' | 'group' | 'group_new' | 'permission_ends' | 'bring'
+  /** `write_to`: a new newsletter for a list or a group, `list:<uuid>|<name>` or `saved:<uuid>|<name>`. */
+  | 'write_to' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
 
 export type Way = 'post' | 'email' | 'part' | 'words';
 
@@ -89,7 +92,27 @@ export interface SignUpHost {
   design: boolean;
 }
 
+/** What the product itself knows about a person with this address. Never passes through the shared service. */
+export interface WithUs {
+  name: string | null;
+  /** "Has an account". Null: we know nobody with this address. */
+  says: string | null;
+  rows: { name: string; says?: string; to?: string; open?: string }[];
+  /** Sends the email that asks "is it you?" once more. Unset: there is none to send. */
+  sendAgain?: () => Promise<unknown>;
+}
+
+/** What only the product knows about people. */
+export interface PeopleHost {
+  withUs?: (email: string) => Promise<WithUs>;
+  /** Keeps the proof that people said yes in writing, and answers its reference. */
+  uploadProof?: (file: File) => Promise<string>;
+  /** Where the words of the question to a brought list are changed; `last`: those of the last question. */
+  changeQuestion?: (last: boolean) => string;
+}
+
 export interface EverydayHost {
+  people?: PeopleHost;
   notices?: NoticeHost;
   signUp?: SignUpHost;
   href: (place: Place, ref?: string) => string;

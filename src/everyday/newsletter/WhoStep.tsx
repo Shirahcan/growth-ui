@@ -118,10 +118,14 @@ export function Taken({ label, picks, onLess }: { label: string; picks: Pick[]; 
   );
 }
 
-/** `accounts`: only people who have an account, for something shown inside the product (no lists, nobody left out). */
-export function Find({ choice, onChoice, onClose, accounts = false }: { choice: Choice; onChoice: (c: Choice) => void; onClose: () => void; accounts?: boolean }) {
+/**
+ * `accounts`: only people who have an account, for something shown inside the product (no lists, nobody left out).
+ * `forGroup`: for a group being made, which is never made of other groups somebody kept.
+ */
+export function Find({ choice, onChoice, onClose, accounts = false, forGroup = false }: { choice: Choice; onChoice: (c: Choice) => void; onClose: () => void; accounts?: boolean; forGroup?: boolean }) {
   const { words } = useGrowth();
   const lists = useRead<{ lists: AList[] }>(accounts ? null : 'audience/lists');
+  const mine = useRead<{ segments: { uuid: string; name: string; reach: number | null }[] }>(accounts || forGroup ? null : 'audience/segments');
   const groups = useRead<{ groups: Group[] }>('audience/platform-groups');
   const [typed, setTyped] = useState('');
   const [asked, setAsked] = useState('');
@@ -134,7 +138,9 @@ export function Find({ choice, onChoice, onClose, accounts = false }: { choice: 
 
   const has = (name: string) => typed.trim() === '' || name.toLowerCase().includes(typed.trim().toLowerCase());
   const found: { pick: Pick; name: string; says: string }[] = [
-    ...(lists.data?.lists ?? []).filter((l) => has(l.name)).map((l) => ({ pick: { type: 'list' as const, list: l.uuid, label: l.name }, name: l.name, says: `A list, ${count(l.reachable, 'person', 'people')}` })),
+    // A list somebody brought is kept with a word before the name they gave it.
+    ...(lists.data?.lists ?? []).map((l) => ({ ...l, name: l.name.replace(/^Imported: /, '') })).filter((l) => has(l.name)).map((l) => ({ pick: { type: 'list' as const, list: l.uuid, label: l.name }, name: l.name, says: `A list, ${count(l.reachable, 'person', 'people')}` })),
+    ...(mine.data?.segments ?? []).filter((g) => has(g.name)).map((g) => ({ pick: { type: 'saved' as const, segment_uuid: g.uuid, label: g.name }, name: g.name, says: g.reach === null ? 'A group you made' : `A group you made, ${count(g.reach, 'person', 'people')} today` })),
     ...(groups.data?.groups ?? []).filter((g) => has(g.label)).map((g) => ({ pick: { type: 'segment' as const, segment: g.key, label: g.label }, name: g.label, says: `A group, ${count(g.count, 'person', 'people')} today` })),
     ...(people.data?.people ?? []).map((p) => ({ pick: { type: 'user' as const, user_type: p.user_type, user_id: p.user_id, label: p.name }, name: p.name, says: ['One person', p.email_masked].filter(Boolean).join(', ') })),
   ];
@@ -148,12 +154,13 @@ export function Find({ choice, onChoice, onClose, accounts = false }: { choice: 
     ...(side === 'picks' ? { audience: null } : {}),
     [side]: isIn(choice[side], p) ? choice[side].filter((x) => !samePick(x, p)) : [...choice[side], p],
   });
-  const reading = (!accounts && lists.data === null && !lists.failed) || (groups.data === null && !groups.failed);
+  const reading = (!accounts && lists.data === null && !lists.failed) || (groups.data === null && !groups.failed) || (!accounts && !forGroup && mine.data === null && !mine.failed);
 
   return (
     <Win title={accounts ? 'One group or one person' : 'A list, a group or a person'} onClose={onClose} acts={<Press look="go" onClick={onClose}>Done</Press>}>
       <Field label="Find">{(id) => <input id={id} type="search" className={FIELD} maxLength={120} value={typed} onChange={(e) => setTyped(e.target.value)} placeholder="A name" />}</Field>
       {lists.failed ? <Say tone="warn">Our lists could not be read just now.</Say> : null}
+      {mine.failed ? <Say tone="warn">The groups you made could not be read just now.</Say> : null}
       {groups.failed ? <Say tone="warn">{words.product}’s groups could not be read just now.</Say> : null}
       {reading ? <Bones what={accounts ? 'the groups' : 'lists and groups'} /> : found.length === 0 ? <Say>{typed.trim() ? `${accounts ? 'Nobody' : 'Nothing'} here is called “${typed.trim()}”.` : accounts ? 'Write a name.' : 'There is no list yet.'}</Say> : (
         <Rows label="What we found">
