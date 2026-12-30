@@ -23,7 +23,11 @@ export type Place =
   /** `on_list`: the people of one list, `<uuid>|<its name>`. `list`: how it stands. `list_again` and `permission_ends`: the last question to them. `group_new`, `group`: whose people are found new each time. */
   | 'people' | 'person' | 'on_list' | 'lists' | 'list' | 'list_again' | 'group' | 'group_new' | 'permission_ends' | 'bring'
   /** `write_to`: a new newsletter for a list or a group, `list:<uuid>|<name>` or `saved:<uuid>|<name>`. */
-  | 'write_to' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
+  | 'write_to' | 'results'
+  /** `google_tells`: what is not in Google, slow, or hard on a phone. `google_page`: one address that is not a post. `google_setup`: where Google is asked to tell us. */
+  | 'google' | 'google_tells' | 'google_page' | 'google_setup' | 'assistants'
+  /** `post_ask`: where a post's words are changed, with something already asked of the assistant, `<uuid>|<the words>`. Nothing is written until the person presses. */
+  | 'post_ask' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
 
 export type Way = 'post' | 'email' | 'part' | 'words';
 

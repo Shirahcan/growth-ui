@@ -33,7 +33,7 @@ export interface PostOnTheBlog {
 }
 
 /** What stands at the end of a post, in the words of the person who chooses it. */
-const OFFERS: Record<BlogCtaKind, string> = { none: 'Nothing', service: 'One of our services', booking: 'Ask a consultant', subscribe: 'Get our news' };
+export const OFFERS: Record<BlogCtaKind, string> = { none: 'Nothing', service: 'One of our services', booking: 'Ask a consultant', subscribe: 'Get our news' };
 
 type Asking = 'off' | 'author' | 'subject' | 'offer' | null;
 

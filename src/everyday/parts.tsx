@@ -51,10 +51,10 @@ export function Say({ title, tone, children }: { title?: string; tone?: 'warn' |
 }
 
 /** A few numbers side by side, each with its words. Null: it is not known, and says so. */
-export function Numbers({ items }: { items: { n: number | null; says: string }[] }) {
+export function Numbers({ items }: { items: { n: number | string | null; says: string }[] }) {
   return (
     <dl className="ge-nums">
-      {items.map((i) => <div key={i.says}><dt>{i.says}</dt><dd>{i.n === null ? 'Not known' : i.n.toLocaleString('en-US')}</dd></div>)}
+      {items.map((i) => <div key={i.says}><dt>{i.says}</dt><dd>{i.n === null ? 'Not known' : typeof i.n === 'string' ? i.n : i.n.toLocaleString('en-US')}</dd></div>)}
     </dl>
   );
 }
