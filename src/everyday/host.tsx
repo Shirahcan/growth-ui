@@ -5,6 +5,7 @@ import type { SharePictureSource } from '../blog/share/SharePicturePicker';
 import type { CtaActionKind } from '../blog/types';
 import type { RadarCountry } from '../settings/types';
 import { useGrowthChrome } from '../shell/useGrowthChrome';
+import type { Letter } from './newsletter/types';
 import type { SaysItIsOpen } from './studio/WritingIn';
 
 /**
@@ -147,7 +148,33 @@ export interface MadeOfHost {
   leads: { label: string; kind: CtaActionKind; ref: string }[];
 }
 
+/** A case a client's story can come from, and how that client could be named. */
+export interface StoryCase {
+  id: string;
+  title: string;
+  client: string;
+  /** What kind of case it was, as a reader understands it. */
+  about: string;
+  names: { full: string; first: string; where: string };
+}
+
+/** What only the product knows about clients: which cases went well, and how a client is asked for their yes. */
+export interface StoriesHost {
+  /** Cases that were approved, by the client's name or the case's. Unset: this person may not open cases. */
+  find?: (words: string) => Promise<StoryCase[]>;
+  /** Null: it is not there any more, or this person may not see it. */
+  one: (id: string) => Promise<StoryCase | null>;
+  /** Keeps their signed yes, and answers its reference. */
+  uploadProof: (file: File) => Promise<string>;
+  /** The email that asks them, before it goes. `nobody`: why it cannot go. */
+  email: (story: number) => Promise<{ to: string; letter: Letter } | { nobody: string }>;
+  ask: (story: number) => Promise<unknown>;
+  /** What became of the question: the product sends it, so the product knows. */
+  Asked?: ComponentType<{ story: number }>;
+}
+
 export interface EverydayHost {
+  stories?: StoriesHost;
   templates?: TemplatesHost;
   madeOf?: MadeOfHost;
   people?: PeopleHost;

@@ -13,7 +13,7 @@ export function LetterView({ letter }: { letter: Letter }) {
 
   return (
     <div className="ge-letter">
-      <Chips<Look> label="How to look at it" value={look} onChange={(l) => { if (l !== look) setTall(START); setLook(l); }} options={[{ value: 'computer', label: 'On a computer' }, { value: 'phone', label: 'On a phone' }, { value: 'words', label: 'In plain words' }]} />
+      <Chips<Look> label="How to look at it" value={look} onChange={(l) => { if (l !== look) setTall(START); setLook(l); }} options={[{ value: 'computer', label: 'On a computer' }, { value: 'phone', label: 'On a phone' }, ...(letter.text ? [{ value: 'words' as const, label: 'In plain words' }] : [])]} />
       <div className={`ge-letter-of${look === 'phone' ? ' ge-letter-phone' : ''}`}>
         <div className="ge-letter-head">
           <span className="ge-soft">From {letter.from}</span>
