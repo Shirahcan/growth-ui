@@ -108,7 +108,7 @@ export function ArrivesPage() {
         {s ? (
           <Rows label="Two subjects">
             <Row name={`${number(s.subject_test_split_percent * 2)} in 100 get one of the two, for ${count(s.subject_test_wait_hours, 'hour', 'hours')}`} says={`Only when at least ${number(s.subject_test_min_audience)} people get it`}>
-              {canEdit ? <Press look="text" onClick={() => setChanging(true)}>Change<span className="ge-hidden">: two subjects</span></Press> : null}
+              {canEdit ? <Press look="text" onClick={() => setChanging(true)}>Change<span className="ge-hidden"> two subjects</span></Press> : null}
             </Row>
           </Rows>
         ) : two.failed ? <Say>I could not read it. <Press look="text" onClick={two.again}>Try again</Press></Say> : <p className="ge-sub" role="status">One moment…</p>}

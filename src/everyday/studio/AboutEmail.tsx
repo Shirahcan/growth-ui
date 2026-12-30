@@ -105,7 +105,7 @@ function BringInPost({ onClose, onBring }: { onClose: () => void; onBring: (post
           : data.posts.length === 0 ? <Say>{asked ? 'No post has these words in its title.' : 'No post is on the blog yet.'}</Say>
             : (
               <Rows label={asked ? count(data.posts.length, 'post', 'posts') : 'The latest posts'}>
-                {data.posts.map((p) => <Row key={p.uuid} name={p.title} says={p.since ? day(p.since.slice(0, 10)) : undefined}><Press onClick={() => onBring(p)}>Bring it in<span className="ge-hidden">: {p.title}</span></Press></Row>)}
+                {data.posts.map((p) => <Row key={p.uuid} name={p.title} says={p.since ? day(p.since.slice(0, 10)) : undefined}><Press onClick={() => onBring(p)}>Bring it in<span className="ge-hidden"> {p.title}</span></Press></Row>)}
               </Rows>
             )}
     </Win>

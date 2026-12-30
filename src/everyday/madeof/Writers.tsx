@@ -72,7 +72,7 @@ export function AuthorsPage() {
         <Rows label="Who writes">
           {(all ? rows : rows.slice(0, FIRST)).map((a) => (
             <Row key={a.id} name={a.name} says={has(a)} pill={a.archived ? <Pill>Not offered</Pill> : null}>
-              {canEdit ? <Go look="text" to={href('author', String(a.id))}>Change<span className="ge-hidden">: {a.name}</span></Go> : null}
+              {canEdit ? <Go look="text" to={href('author', String(a.id))}>Change<span className="ge-hidden"> {a.name}</span></Go> : null}
               <Dots about={a.name} items={[
                 { label: 'New posts begin with this name', hidden: !canEdit || a.is_default || a.archived, act: () => void put(a, { is_default: true }, `New posts begin with ${a.name}.`) },
                 { label: 'Copy the name', act: () => void copy(a.name, 'The name is copied.') },
@@ -200,7 +200,7 @@ export function SubjectsPage() {
         <Rows label="Subjects">
           {(all ? rows : rows.slice(0, FIRST)).map((c) => (
             <Row key={c.id} name={c.name} says={[count(c.posts ?? 0, 'post', 'posts'), c.description].filter(Boolean).join('. ')} pill={c.is_active ? null : <Pill>Not shown</Pill>}>
-              {canEdit ? <Press look="text" onClick={() => setOpen({ what: 'change', one: c })}>Change<span className="ge-hidden">: {c.name}</span></Press> : null}
+              {canEdit ? <Press look="text" onClick={() => setOpen({ what: 'change', one: c })}>Change<span className="ge-hidden"> {c.name}</span></Press> : null}
               <Dots about={c.name} items={[
                 { label: 'Copy the name', act: () => void copy(c.name, 'The name is copied.') },
                 { label: 'What we offer in its posts', to: href('offers') },

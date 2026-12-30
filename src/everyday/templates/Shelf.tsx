@@ -118,13 +118,13 @@ function PutAwayList({ rows, onBack }: { rows: TemplateRow[]; onBack: () => void
       <Rows label="Put away">
         {rows.map((t) => (
           <Row key={t.key} wide name={t.name} says={`${what(t)}${t.updated_at ? `. Put away on ${day(t.updated_at)}` : ''}${usedBy(t) ? `. ${usedBy(t)} began with it` : ''}`}>
-            <Go look="text" to={href('template', t.key)}>See it<span className="ge-hidden">: {t.name}</span></Go>
+            <Go look="text" to={href('template', t.key)}>See it<span className="ge-hidden"> {t.name}</span></Go>
             {canEdit ? (
               <Press look="text" busy={busy} onClick={() => void press(async () => {
                 await request('POST', `layouts/${encodeURIComponent(t.key)}/restore`);
                 notify(`${t.name} is back.`);
                 onBack();
-              })}>Bring it back<span className="ge-hidden">: {t.name}</span></Press>
+              })}>Bring it back<span className="ge-hidden"> {t.name}</span></Press>
             ) : null}
           </Row>
         ))}

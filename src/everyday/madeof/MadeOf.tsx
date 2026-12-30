@@ -22,17 +22,18 @@ export function MadeOf() {
   usePlace('What our writing is made of', 'Change it once here, and it changes everywhere', { label: 'Templates', href: href('templates') });
   if (data === null) return failed ? <NotLoaded what="This page" again={again} /> : <Mid><Bones what="what our writing is made of" cards={2} /></Mid>;
   const m = data.made_of;
-  const open = (to: Place, what: string) => <Go look="text" to={href(to)}>Open<span className="ge-hidden">: {what}</span></Go>;
+  // No colon: the hidden words are read apart from "Open", so a colon stands alone between two spaces.
+  const open = (to: Place, what: string) => <Go look="text" to={href(to)}>Open<span className="ge-hidden"> {what}</span></Go>;
   const stories = m.stories.count === 0 ? 'None yet. Each needs a yes in writing' : `${number(m.stories.count)}. ${m.stories.usable === 0 ? 'None can be used yet' : `${number(m.stories.usable)} can be used`}`;
 
   return (
     <Mid>
       <Card>
         <Rows label="What our writing is made of">
-          <Row name="What we offer at the end of a post" says={m.offers.count === 0 ? 'Nothing yet' : `${number(m.offers.count)}${m.offers.example ? `, for example ${quoted(m.offers.example)}` : ''}`}>{open('offers', 'What we offer')}</Row>
+          <Row name="What we offer at the end of a post" says={m.offers.count === 0 ? 'Nothing yet' : `${number(m.offers.count)}${m.offers.example ? `, for example ${quoted(m.offers.example)}` : ''}`}>{open('offers', 'What we offer at the end of a post')}</Row>
           <Row name="Stories of clients" says={stories}>{open('stories', 'Stories of clients')}</Row>
           <Row name="Who writes" says={m.authors === 0 ? 'Nobody yet' : `${count(m.authors, 'name', 'names')} under our posts`}>{open('authors', 'Who writes')}</Row>
-          <Row name="Subjects of the blog" says={m.subjects.count === 0 ? 'None yet' : `${number(m.subjects.count)}${m.subjects.examples.length > 0 ? `, for example ${m.subjects.examples.map(quoted).join(' and ')}` : ''}`}>{open('subjects', 'Subjects')}</Row>
+          <Row name="Subjects of the blog" says={m.subjects.count === 0 ? 'None yet' : `${number(m.subjects.count)}${m.subjects.examples.length > 0 ? `, for example ${m.subjects.examples.map(quoted).join(' and ')}` : ''}`}>{open('subjects', 'Subjects of the blog')}</Row>
           <Row name="Welcome emails" says="What somebody new gets by itself">{open('welcome', 'Welcome emails')}</Row>
           <Row name="Our name, logo and colours" says="On every post, email and picture">{open('brand', 'Our name, logo and colours')}</Row>
           <Row name={`Official pages ${words.assistant} reads`} says={m.pages === 0 ? 'None yet' : `${number(m.pages)}, by itself all day`}>{open('sources', 'Official pages')}</Row>

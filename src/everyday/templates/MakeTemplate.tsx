@@ -131,7 +131,7 @@ function FindPiece({ what, onTake }: { what: 'post' | 'email'; onTake: (p: Piece
       {failed ? <Say>I could not read them. <Press look="text" onClick={what === 'post' ? posts.again : letters.again}>Try again</Press></Say>
         : found === null ? <p className="ge-sub" role="status">One moment…</p>
           : found.length === 0 ? <Say>{wanted ? `Nothing we wrote has “${wanted}” in its name.` : 'Nothing is written yet.'}</Say>
-            : <Rows label="What we wrote">{found.slice(0, 6).map((p) => <Row key={p.uuid} name={p.title} says={p.says}><Press look="text" onClick={() => onTake(p)}>Take it<span className="ge-hidden">: {p.title}</span></Press></Row>)}</Rows>}
+            : <Rows label="What we wrote">{found.slice(0, 6).map((p) => <Row key={p.uuid} name={p.title} says={p.says}><Press look="text" onClick={() => onTake(p)}>Take it<span className="ge-hidden"> {p.title}</span></Press></Row>)}</Rows>}
     </>
   );
 }

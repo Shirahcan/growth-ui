@@ -61,7 +61,7 @@ export function StoriesPage() {
         <Rows label="Stories of clients">
           {data.stories.map((s) => (
             <Row key={s.id} name={nameOf(s)} pill={PILL[s.state]} says={[s.posts > 0 ? `On ${count(s.posts, 'post', 'posts')}.` : null, s.words ? `“${short(s.words)}”` : 'In our words, not the client’s.'].filter(Boolean).join(' ')}>
-              <Go look="text" to={href('story', String(s.id))}>Open<span className="ge-hidden">: {nameOf(s)}</span></Go>
+              <Go look="text" to={href('story', String(s.id))}>Open<span className="ge-hidden"> {nameOf(s)}</span></Go>
               <Dots about={nameOf(s)} items={[
                 { label: 'I looked at it', hidden: !canEdit || s.state !== 'needs_look', act: () => void press(async () => { await request('POST', `everyday/stories/${s.id}/looked`); notify('Posts can show it now.'); again(); }) },
                 { label: 'Copy the words', hidden: !s.words, act: () => void copy(s.words ?? '', 'The words are copied.') },
@@ -255,7 +255,7 @@ function WhichCase({ from, refId, onPick, disabled }: { from: StoryCase | null; 
       {typed.trim() !== '' && now !== null ? (
         now.length === 0 ? <Say>Nothing approved with these words.</Say> : (
           <Rows label="Cases">
-            {now.map((c) => <Row key={c.id} name={c.title} says={c.client}><Press onClick={() => { onPick(c); setChoosing(false); setTyped(''); }}>Choose it<span className="ge-hidden">: {c.client}, {c.title}</span></Press></Row>)}
+            {now.map((c) => <Row key={c.id} name={c.title} says={c.client}><Press onClick={() => { onPick(c); setChoosing(false); setTyped(''); }}>Choose it<span className="ge-hidden"> {c.client}, {c.title}</span></Press></Row>)}
           </Rows>
         )
       ) : null}

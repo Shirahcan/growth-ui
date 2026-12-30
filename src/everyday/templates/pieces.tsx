@@ -57,7 +57,7 @@ export function WriteWith({ template: t, look = 'go' }: { template: TemplateRow;
   if (!canEdit || words === undefined || t.status === 'retired') return null;
   if (t.kind !== 'post') return <Go look={look} to={href('template_write', `${t.kind}|${t.key}`)}>{words}</Go>;
 
-  return <Press look={look} busy={start.busy} onClick={() => void start.press({ layout_key: t.key })}>{words}<span className="ge-hidden">: {t.name}</span></Press>;
+  return <Press look={look} busy={start.busy} onClick={() => void start.press({ layout_key: t.key })}>{words}<span className="ge-hidden"> {t.name}</span></Press>;
 }
 
 export function useStartPost(): { busy: boolean; refused: string | null; press: (from: { layout_key: string } | { empty: true }) => Promise<void> } {
