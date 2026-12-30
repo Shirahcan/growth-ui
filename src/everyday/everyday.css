@@ -29,6 +29,16 @@
 .ge-rows:empty { display: none; }
 .ge-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 0; border-top: 1px solid var(--ge-line); }
 .ge-row:first-child { border-top: 0; }
+/* A narrow card, on any screen: words that need the whole line get it, and their button stands under them; short words
+   keep it beside them (owner 2026-12-30: "side by side ... results in the text shrinking"). A small link or the three
+   dots alone take little room and stay beside; the two together do not. */
+.ge-rows { container-type: inline-size; }
+@container (max-width: 30rem) {
+  .ge-row:has(> .ge-btn, > .ge-text ~ .ge-dots) { flex-wrap: wrap; row-gap: 8px; }
+  .ge-row:has(> .ge-btn) > .ge-grow { flex: 1 1 auto; max-width: 100%; }
+  /* Two things beside the words would part company, one up and one down: they go under together. */
+  .ge-row:has(> :is(.ge-btn, .ge-text) ~ :is(.ge-btn, .ge-text, .ge-dots)) > .ge-grow { flex: 1 1 100%; }
+}
 .ge-grow { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .ge-grow > b { display: block; }
 .ge-pill { display: inline-block; border-radius: 999px; padding: 3px 11px; font-size: 13px; font-weight: 600; background: #eef1f6; color: #3a465c; max-width: 100%; }
