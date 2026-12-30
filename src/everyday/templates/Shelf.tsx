@@ -5,7 +5,7 @@ import { useGrowth } from '../../GrowthProvider';
 import type { TemplateRow } from '../../templates/useTemplates';
 import { useEveryday, usePlace } from '../host';
 import { usePress } from '../people/Windows';
-import { Acts, Bones, Card, Chips, FIELD, Go, Mid, NotLoaded, Press, Row, Rows, Say, Steps } from '../parts';
+import { Acts, AtTheEndOfALine, Bones, Card, Chips, FIELD, Go, Mid, NotLoaded, Press, Row, Rows, Say, Steps } from '../parts';
 import { count, day, number } from '../words';
 import { FOR_WHAT, TemplateDots, usePicture, usedBy, useShelf, useStartPost, WriteWith } from './pieces';
 
@@ -100,7 +100,7 @@ function Picture({ template: t, beside, under }: { template: TemplateRow; beside
       <Link href={href('template', t.key)} className="ge-look-picture" aria-label={`See ${t.name} as a reader`}><TemplateThumb name={t.name} preview={usePicture(t)} /></Link>
       <div className="ge-look-name">
         <div className="ge-grow"><b>{t.name}</b><span className="ge-soft ge-short">{one(t)}</span></div>
-        {beside}
+        <AtTheEndOfALine>{beside}</AtTheEndOfALine>
       </div>
       {under}
     </li>

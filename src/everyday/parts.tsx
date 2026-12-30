@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { FloatingMenu } from '../ui/FloatingMenu';
 import { GrowthPortal } from '../ui/GrowthPortal';
@@ -24,6 +24,13 @@ export function Rows({ children, label }: { children: ReactNode; label?: string 
   return <ul className="ge-rows" aria-label={label}>{children}</ul>;
 }
 
+/** At the end of a line the rest stands behind three dots. Anywhere else (a card, a page) it is a button with words. */
+const OnALine = createContext(false);
+
+export function AtTheEndOfALine({ children }: { children: ReactNode }) {
+  return <OnALine.Provider value>{children}</OnALine.Provider>;
+}
+
 export function Row({ name, says, pill, children, wide = false }: { name: ReactNode; says?: ReactNode; pill?: ReactNode; children?: ReactNode; /** Its button stands under the words on a phone. */ wide?: boolean }) {
   return (
     <li className={`ge-row${wide ? ' ge-row-wide' : ''}`}>
@@ -32,7 +39,7 @@ export function Row({ name, says, pill, children, wide = false }: { name: ReactN
         <b>{name}</b>
         {says ? <span className="ge-soft">{says}</span> : null}
       </div>
-      {children}
+      <AtTheEndOfALine>{children}</AtTheEndOfALine>
     </li>
   );
 }
@@ -148,17 +155,30 @@ export interface DotsItem {
   hidden?: boolean;
 }
 
+/**
+ * What else can be done with something. Three dots at the end of a line; on a card or a page a white button that says "More", because
+ * dots by themselves there look like a mistake and say nothing (owner, 30 December 2026). One thing left there is a button with its own name.
+ */
 export function Dots({ about, items }: { about: string; items: DotsItem[] }) {
   const { Link } = useGrowth();
+  const line = useContext(OnALine);
   const [open, setOpen] = useState(false);
   const button = useRef<HTMLButtonElement>(null);
   const shown = [...items.filter((i) => !i.hidden && !i.red), ...items.filter((i) => !i.hidden && i.red)];
   if (shown.length === 0) return null;
+  const only = shown.length === 1 ? shown[0] : undefined;
+  if (!line && only) {
+    if (only.to) return <Go to={only.to}>{only.label}</Go>;
+
+    return <button type="button" className={`ge-btn ge-btn-line${only.red ? ' ge-red' : ''}`} onClick={() => only.act?.()}>{only.label}</button>;
+  }
 
   return (
     <>
-      <button ref={button} type="button" className="ge-dots" aria-label={`More for: ${about}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
+      <button ref={button} type="button" className={line ? 'ge-dots' : 'ge-btn ge-btn-line'} aria-label={`More for: ${about}`} aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+        {line
+          ? <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden><circle cx="12" cy="5" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="12" cy="19" r="1.8" /></svg>
+          : 'More'}
       </button>
       <FloatingMenu anchor={button} open={open} onClose={() => setOpen(false)}>
         {shown.map((i) => i.to

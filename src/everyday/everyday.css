@@ -116,6 +116,7 @@ textarea.ge-field { min-height: 100px; padding: 12px 15px; resize: vertical; }
 .ge-menu-item { padding: 0 14px; }
 .ge-menu-item:hover { background: #f1f3fb; }
 .ge-menu-item.ge-red { border-top: 1px solid var(--ge-line); color: #a52121; }
+.ge-btn.ge-red { color: #a52121; }
 
 .ge-veil { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; background: rgb(30 34 80 / 0.34); padding: 16px 10px; }
 .ge-win { display: flex; flex-direction: column; width: 100%; max-width: 560px; max-height: 90vh; overflow: hidden; border-radius: 24px; background: #fff; box-shadow: 0 24px 60px rgb(20 24 70 / 0.3); font-size: 15px; line-height: 1.5; outline: none; }

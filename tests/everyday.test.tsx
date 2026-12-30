@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ComesNextPage, EarlierWords, EverydayProvider, GrowthProvider, IdeaPage, MakePage, NewsPage, OlderNews, OldNumberPage, PostPage, SharePost, StartPost, type PostOnTheBlog, NewsletterBecame, SendNewsletter, type SendStep, ThisWeek, WelcomeEmail, WelcomeOne,WritingPage, WrittenPage, type EverydayHost, type Writing } from '../src';
 import { useState } from 'react';
 import { calendarFile } from '../src/everyday/ComesNext';
+import { Dots, Row, Rows } from '../src/everyday/parts';
 import { choiceOf, kept } from '../src/everyday/newsletter/types';
 import { clock, day, moment } from '../src/everyday/words';
 
@@ -362,6 +363,17 @@ describe('What comes next', () => {
 describe('Written', () => {
   const item = { by: null, audience: null, slug: 'x', at: '2026-12-03T10:00:00Z' };
   const list = { items: [{ ...item, kind: 'post', uuid: 'p1', title: 'Biometrics', state: 'live', people: 412 }, { ...item, kind: 'newsletter', uuid: 'c1', title: 'November', state: 'sent', people: 212, opened: 103 }], more: true, counts: { post: 78, newsletter: 9, notice: 0, page: 4 } };
+
+  it('keeps three dots for the end of a line: on a card the rest is a button that says More, and one thing left has its own name', () => {
+    const act = vi.fn();
+    const two = [{ label: 'Copy it', act }, { label: 'Delete it', red: true, act }];
+    mount(<><Rows label="Lines"><Row name="A line"><Dots about="a line" items={two} /></Row></Rows><Dots about="a card" items={two} /><Dots about="one thing" items={[{ label: 'Take it out', red: true, act }, { label: 'Hidden', hidden: true, act }]} /></>);
+    expect(screen.getByRole('button', { name: 'More for: a line' }).textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'More for: a card' }).textContent).toBe('More');
+    expect(screen.queryByRole('button', { name: 'More for: one thing' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Take it out' }));
+    expect(act).toHaveBeenCalledTimes(1);
+  });
 
   it('says how each stands, and takes a post off the blog only after a yes', async () => {
     answers = { 'GET everyday/written': list, 'GET everyday/posts/p1': { post: POST }, 'POST everyday/posts/p1/off': {} };
