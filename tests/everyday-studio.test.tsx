@@ -1,0 +1,195 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { BeforeItGoes, DeletePost, EverydayProvider, GrowthProvider, PostEmail, PostGoogle, PostUp, PutOnBlog, swapSentence, type EverydayHost, type GoingPost } from '../src';
+import { googleSays } from '../src/everyday/studio/BeforeItGoes';
+import type { BeforeTheBlog } from '../src/everyday/studio/types';
+
+const GOING = (over: Partial<GoingPost> = {}, email: Partial<GoingPost['email']> = {}): GoingPost => ({
+  uuid: 'p1', title: 'What an invitation asks of you', status: 'draft', address: 'https://x.test/blog/invitation', says: 'You have 60 days & more.', audience: 'applicants', since: null, at: null, held: null, ...over,
+  email: { uuid: 'c1', subject: 'What an invitation asks of you', people: 402, went: null, goes_with: false, stops: null, ...email },
+});
+const BEFORE = (over: Partial<BeforeTheBlog> = {}): BeforeTheBlog => ({
+  numbers: { all: 6, with_page: 6, pages: ['canada.ca'] }, links: { all: 9, broken: [], unsure: [] }, said: [], findings: [], ready: true,
+  google: { address: 'https://x.test/blog/invitation', title: 'What an invitation asks of you', line: 'You have 60 days. This is what to have ready, in the order it is asked, and what each of them costs you today.', limits: { title_max: 60, meta_min: 80, meta_max: 155 }, asked: [{ words: 'invitation', title: true, start: true, text: true }, { words: 'ita 60 days', title: false, start: false, text: false }] }, ...over,
+});
+
+let answers: Record<string, unknown>;
+let request: ReturnType<typeof vi.fn>;
+const onError = vi.fn();
+const onNotice = vi.fn();
+const go = vi.fn();
+const refusal = (status: number, message: string) => Object.assign(new Error(message), { response: { status, data: { message } } });
+
+function mount(ui: React.ReactNode, host: Partial<EverydayHost> = {}) {
+  return render(
+    <GrowthProvider product="portify" request={request as never} hrefFor={((t: string) => `/g/${t}`) as never} onError={onError} onNotice={onNotice} words={{ assistant: 'Porter', audiences: {}, product: 'Portify' }}>
+      <EverydayProvider host={{ href: (place, ref) => `/g/${place}${ref ? `/${ref}` : ''}`, go, writer: null, ...host }}>{ui}</EverydayProvider>
+    </GrowthProvider>,
+  );
+}
+const calls = (method: string) => request.mock.calls.filter(([m]) => m === method).map(([, path, body]) => [path, body]);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  answers = {};
+  request = vi.fn(async (method: string, path: string) => {
+    const key = Object.keys(answers).filter((k) => `${method} ${path}`.startsWith(k)).sort((a, b) => b.length - a.length)[0];
+    if (key === undefined) throw new Error(`No answer for ${method} ${path}`);
+    const said = answers[key];
+    if (said instanceof Error) throw said;
+
+    return { success: true, data: typeof said === 'function' ? said() : said };
+  });
+});
+
+describe('Put it on the blog', () => {
+  it('sends the one email with it, unless the tick is taken out', async () => {
+    answers = { 'GET everyday/posts/p1/going': { going: GOING() }, 'POST everyday/posts/p1/go': { going: GOING({ status: 'published' }) } };
+    const onDone = vi.fn();
+    mount(<PutOnBlog uuid="p1" revision="r7" onClose={vi.fn()} onDone={onDone} />);
+    expect(await screen.findByText(/402 people who asked for every update/)).toBeTruthy();
+    expect(screen.getByText(/at x\.test\/blog\/invitation/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Put it on the blog, send the email' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Put it on the blog' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+    expect(calls('POST')).toEqual([['everyday/posts/p1/go', { revision: 'r7', at: null, email: false }]]);
+  });
+
+  it('asks nobody twice, and leaves a changed post without a tick', async () => {
+    answers = { 'GET everyday/posts/p1/going': { going: GOING({ status: 'published', since: '2026-12-01T10:00:00Z' }) } };
+    const { unmount } = mount(<PutOnBlog uuid="p1" onClose={vi.fn()} onDone={vi.fn()} />);
+    expect((await screen.findByRole('checkbox') as HTMLInputElement).checked).toBe(false);
+    unmount();
+    answers = { 'GET everyday/posts/p1/going': { going: GOING({}, { went: { status: 'sent', at: null } }) } };
+    mount(<PutOnBlog uuid="p1" onClose={vi.fn()} onDone={vi.fn()} />);
+    expect(await screen.findByText('Its email has gone out already')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+  });
+
+  it('takes a day, and says a refusal in the window', async () => {
+    answers = { 'GET everyday/posts/p1/going': { going: GOING() }, 'POST everyday/posts/p1/go': refusal(409, 'Somebody changed it since you read it. Read it once more.') };
+    const onChanged = vi.fn();
+    mount(<PutOnBlog uuid="p1" onDay onClose={vi.fn()} onDone={vi.fn()} onChanged={onChanged} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Put it on that day' }));
+    expect(screen.getByText('Choose a day.')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText(/Day/), { target: { value: '2090-01-06' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Put it on that day' }));
+    expect(await screen.findByText(/Read it once more/)).toBeTruthy();
+    expect(onChanged).toHaveBeenCalled();
+    expect(calls('POST')[0]![1]).toMatchObject({ email: true, at: new Date('2090-01-06T09:00:00').toISOString() });
+  });
+
+  it('deletes a draft for good', async () => {
+    answers = { 'DELETE blog/posts/p1': {} };
+    const onDone = vi.fn();
+    mount(<DeletePost uuid="p1" title="Draft" onClose={vi.fn()} onDone={onDone} />);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete it' }));
+    await waitFor(() => expect(onDone).toHaveBeenCalled());
+  });
+});
+
+describe('Its email, and after', () => {
+  it('shows the email, and makes it one to change', async () => {
+    answers = { 'GET everyday/posts/p1/going': { going: GOING() }, 'GET everyday/posts/p1/going/letter': { letter: { html: '<p>Hello</p>', text: 'Hello', subject: 'What an invitation asks', from: 'Portify' } }, 'POST everyday/posts/p1/going/words': { campaign: { uuid: 'c9' } } };
+    mount(<PostEmail uuid="p1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Change these words' }));
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/g/newsletter/c9'));
+  });
+
+  it('says where the email is, and puts the post into the next newsletter', async () => {
+    answers = { 'GET everyday/posts/p1/going': { going: GOING({ status: 'published', since: '2026-12-30T10:00:00Z' }, { went: { status: 'scheduled', at: new Date(Date.now() + 600_000).toISOString() } }) }, 'POST everyday/letters': { campaign: { uuid: 'n1', subject: 'Your month' } } };
+    mount(<PostUp uuid="p1" />);
+    expect(await screen.findByText(/Until then you can still stop it/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Look at it' }).getAttribute('href')).toBe('/g/newsletter_send/c1');
+    fireEvent.click(screen.getByRole('button', { name: 'Put it in' }));
+    expect(await screen.findByText('It stands in “Your month”')).toBeTruthy();
+    expect(calls('POST')[0]![1]).toMatchObject({ into: 'next', audience: 'applicants', html: '<p>You have 60 days &amp; more.</p><p><a href="https://x.test/blog/invitation">Read it</a></p>' });
+  });
+
+  it('names what kept a post back on its day', async () => {
+    answers = { 'GET everyday/posts/p1/going': { going: GOING({ status: 'scheduled', at: '2026-12-29T14:00:00Z', held: 'A link does not open any more: https://x.test/a' }) } };
+    mount(<PostUp uuid="p1" />);
+    expect(await screen.findByText(/A link does not open any more/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Look at it' }).getAttribute('href')).toBe('/g/post/p1');
+  });
+});
+
+describe('The Check part', () => {
+  const props = { uuid: 'p1', turn: 1, onShow: vi.fn(), onSwap: vi.fn(() => true), onPut: vi.fn() };
+
+  it('says what is good, and lets it go', async () => {
+    answers = { 'GET everyday/posts/p1/before': { before: BEFORE() } };
+    mount(<BeforeItGoes {...props} />);
+    expect(await screen.findByText('Every number has its page')).toBeTruthy();
+    expect(screen.getByText('6 numbers, from canada.ca')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'I read it, put it on the blog' }));
+    expect(props.onPut).toHaveBeenCalledWith(false);
+    fireEvent.click(screen.getByRole('button', { name: 'On a day I choose' }));
+    expect(props.onPut).toHaveBeenLastCalledWith(true);
+  });
+
+  it('holds it for a sentence nobody may say, and swaps it', async () => {
+    const said = { path: [1, 0], field: null, words: 'You will get your permit in 8 weeks.', rule: 'outcome_guarantee' };
+    answers = { 'GET everyday/posts/p1/before': { before: BEFORE({ said: [said], ready: false, findings: [{ source: 'layout', severity: 'block', rule: 'layout.verify_note', message: 'x', excerpt: 'VERIFY: the fee' }] }) } };
+    mount(<BeforeItGoes {...props} />);
+    expect(await screen.findByRole('heading', { name: 'One sentence may not be said' })).toBeTruthy();
+    expect(screen.getByText('2 things to change first.')).toBeTruthy();
+    expect(screen.getByText('the fee')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Put it on the blog' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText('Instead'), { target: { value: 'The government decides.' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Use these words' }));
+    await waitFor(() => expect(props.onSwap).toHaveBeenCalledWith(said, 'The government decides.'));
+    props.onSwap.mockReturnValueOnce(false);
+    fireEvent.click(await screen.findByRole('button', { name: 'Take the sentence out' }));
+    expect(await screen.findByText(/Change it on the page/)).toBeTruthy();
+    expect(props.onShow).toHaveBeenCalledWith({ path: [1, 0], field: null, words: said.words, rule: said.rule });
+  });
+
+  it('reads again once other words were kept, and keeps the page while it does', async () => {
+    answers = { 'GET everyday/posts/p1/before': { before: BEFORE() } };
+    const ui = (turn: number) => (
+      <GrowthProvider product="portify" request={request as never} hrefFor={(() => '#') as never} onError={onError}>
+        <EverydayProvider host={{ href: () => '#', go, writer: null }}><BeforeItGoes {...props} turn={turn} /></EverydayProvider>
+      </GrowthProvider>
+    );
+    const { rerender } = render(ui(1));
+    await screen.findByText('The links work');
+    answers = { 'GET everyday/posts/p1/before': { before: BEFORE({ links: { all: 9, broken: ['https://www.canada.ca/gone'], unsure: [] } }) } };
+    rerender(ui(2));
+    expect(screen.getByText('Every number has its page')).toBeTruthy();
+    expect(await screen.findByText('canada.ca/gone', { selector: '.ge-soft' })).toBeTruthy();
+  });
+
+  it('names the first thing to do about Google', () => {
+    const g = BEFORE().google;
+    expect(googleSays(g).good).toBe(true);
+    expect(googleSays({ ...g, asked: [g.asked[1]!] }).says).toBe('“ita 60 days” is not in the title yet');
+    expect(googleSays({ ...g, line: 'Short' }).says).toBe('The line under the title is too short');
+  });
+});
+
+describe('Other words in place of a sentence', () => {
+  it('leaves the rest as it was', () => {
+    expect(swapSentence('<p>It is quick. You will get it &amp; more.</p>', 'You will get it & more.', 'The <government> decides.')).toBe('<p>It is quick. The &lt;government&gt; decides.</p>');
+    expect(swapSentence('<p>Quick.</p><p>You will get it.</p>', 'You will get it.', null)).toBe('<p>Quick.</p>');
+    expect(swapSentence('A & B. You will get it.', 'You will get it.', 'Maybe & maybe.')).toBe('A & B. Maybe & maybe.');
+    expect(swapSentence('<p>You <b>will</b> get it.</p>', 'You will get it.', 'x')).toBeNull();
+  });
+});
+
+describe('How Google shows it', () => {
+  it('keeps the two lines one after the other, and leads to the assistant with the ask', async () => {
+    answers = { 'GET everyday/posts/p1/before': { before: BEFORE() }, 'GET blog/posts/p1/document/fields': { values: { title: 'An invitation', meta_title: '', meta_description: '', focus_keyword: 'invitation', secondary_keywords: 'ita 60 days' }, revision: 4 }, 'PUT blog/posts/p1/document/fields/meta_title': { revision: 5 }, 'PUT blog/posts/p1/document/fields/meta_description': { revision: 6 }, 'PUT blog/posts/p1/document/fields/secondary_keywords': { revision: 7 } };
+    mount(<PostGoogle uuid="p1" />);
+    fireEvent.change(await screen.findByLabelText(/Title in Google/), { target: { value: 'What an Express Entry invitation asks of you' } });
+    expect(screen.getByText('44 of about 60 letters')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    await waitFor(() => expect(calls('PUT')).toHaveLength(2));
+    expect(calls('PUT').map(([p, b]) => [p, (b as { revision: number }).revision])).toEqual([['blog/posts/p1/document/fields/meta_title', 4], ['blog/posts/p1/document/fields/meta_description', 5]]);
+    expect(screen.getByRole('link', { name: 'Add it ita 60 days' }).getAttribute('href')).toContain('/g/post_ask/p1|Say “ita 60 days”');
+    fireEvent.change(await screen.findByLabelText('Something else they type'), { target: { value: 'police certificate' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Keep these words' }));
+    await waitFor(() => expect(calls('PUT')[2]).toEqual(['blog/posts/p1/document/fields/secondary_keywords', { value: 'ita 60 days, police certificate', revision: 4 }]));
+  });
+});

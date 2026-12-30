@@ -13,7 +13,8 @@ export interface WrittenItem {
   kind: WrittenKind;
   uuid: string;
   title: string;
-  state: 'draft' | 'scheduled' | 'live' | 'old_fact' | 'taken_off' | 'sending' | 'stopped' | 'sent' | 'not_sent' | 'showing' | 'over' | 'open' | 'closed';
+  /** `held`: a post whose day came, and something kept it back. */
+  state: 'draft' | 'scheduled' | 'held' |'live' | 'old_fact' | 'taken_off' | 'sending' | 'stopped' | 'sent' | 'not_sent' | 'showing' | 'over' | 'open' | 'closed';
   at: string | null;
   by: string | null;
   audience: string | null;
@@ -44,6 +45,7 @@ export function standing(i: WrittenItem): { tone: Tone; words: string } {
   switch (i.state) {
     case 'draft': return { tone: 'act', words: 'Not finished' };
     case 'scheduled': return { tone: 'new', words: i.at ? moment(i.at) : 'Has a day' };
+    case 'held': return { tone: 'act', words: 'Something stopped it' };
     case 'live': return { tone: 'good', words: 'On the blog' };
     case 'old_fact': return { tone: 'act', words: 'Says something old' };
     case 'taken_off': return { tone: 'plain', words: 'Taken off the blog' };
@@ -73,7 +75,7 @@ export function says(i: WrittenItem, whom: string | null): string {
     case 'post':
       return i.state === 'live' || i.state === 'old_fact'
         ? `Post${i.at ? ` since ${day(i.at)}` : ''}${people > 0 ? `, read by ${count(people, 'person', 'people')}` : ''}`
-        : `Post${i.at && i.state !== 'scheduled' ? `, changed ${when(i.at)}` : ''}${i.by ? ` by ${i.by}` : ''}`;
+        : `Post${i.at && i.state !== 'scheduled' && i.state !== 'held' ? `, changed ${when(i.at)}` : ''}${i.by ? ` by ${i.by}` : ''}`;
     case 'newsletter':
       return i.state === 'sent' ? `Newsletter${i.at ? `, ${day(i.at)}` : ''}${people > 0 ? `, opened by ${number(i.opened ?? 0)} of ${number(people)}` : ''}`
         : `Newsletter${whom ? ` for: ${whom}` : ''}${i.state === 'draft' && i.at ? `, changed ${when(i.at)}` : ''}`;

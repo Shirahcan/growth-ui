@@ -277,20 +277,20 @@ export function EarlierWords({ uuid }: { uuid: string }) {
   const { request, notify, onError, canEdit } = useGrowth();
   const { href, go } = useEveryday();
   const { data, failed, again } = useRead<{ versions: Version[]; keep: number }>(`blog/posts/${encodeURIComponent(uuid)}/versions`);
-  const [title, setTitle] = useState('');
+  const [{ title, seen }, setPost] = useState({ title: '', seen: true });
   const [bring, setBring] = useState<Version | null>(null);
   const [look, setLook] = useState<Version | null>(null);
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
   useEffect(() => {
     let live = true;
-    request<{ data?: { post: { title: string } } }>('GET', `blog/posts/${encodeURIComponent(uuid)}`).then((b) => { if (live) setTitle(b.data?.post.title ?? ''); }).catch(() => undefined);
+    request<{ data?: { post: { title: string; status?: string } } }>('GET', `blog/posts/${encodeURIComponent(uuid)}`).then((b) => { if (live) setPost({ title: b.data?.post.title ?? '', seen: b.data?.post.status !== 'draft' && b.data?.post.status !== 'scheduled' }); }).catch(() => undefined);
 
     return () => {
       live = false;
     };
   }, [request, uuid]);
-  usePlace('Earlier words', title || undefined, { label: 'The post', href: href('post_live', uuid) });
+  usePlace('Earlier words', title || undefined, { label: 'The post', href: href(seen ? 'post_live' : 'post', uuid) });
 
   if (data === null) return <Mid>{failed ? <NotLoaded what="The earlier words" says="They are safe with us." again={again} /> : <Bones what="the earlier words" />}</Mid>;
 

@@ -23,6 +23,7 @@ export type Waiting =
   | { kind: 'asking'; ref: string; title: string; list?: string | null }
   | { kind: 'permission_ends'; people: number; at: string }
   | { kind: 'not_sent' | 'stopped'; ref: string; title: string; detail: string | null; what: string }
+  | { kind: 'kept_back'; ref: string; title: string; detail: string | null }
   | { kind: 'draft'; what: 'post' | 'newsletter'; ref: string; title: string; at: string | null; by: string | null };
 
 export interface Next {
@@ -163,6 +164,8 @@ function OneWait({ wait: w }: { wait: Waiting }) {
       return <Row wide name={`${quoted(w.title)} did not go out`} says={w.detail ?? 'Something stopped it'}><Go to={href(w.what === 'announcement' ? 'notice' : 'newsletter_send', w.ref)}>Look at it</Go></Row>;
     case 'stopped':
       return <Row wide name={`${quoted(w.title)} stopped half way`} says={w.detail ?? 'Something keeps it back'}><Go to={href('newsletter_send', w.ref)}>Look at it</Go></Row>;
+    case 'kept_back':
+      return <Row wide name={`${quoted(w.title)} did not go on the blog`} says={w.detail ?? 'Something stopped it on its day'}><Go to={href('post', w.ref)}>Look at it</Go></Row>;
     case 'asking':
       return <Row wide name={`We are asking the people of ${quoted(w.title)}`} says="Whoever says yes comes to our list"><Go to={w.list ? href('list', w.list) : href('lists')}>Open</Go></Row>;
     case 'draft':
