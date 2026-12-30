@@ -16,6 +16,23 @@ interface Ending {
   lists: { uuid: string; name: string; people: number }[];
 }
 
+/** Where the words of the question are changed. Without an answer the page simply does not offer it. */
+export function useChangeOf(last: boolean): string | null {
+  const { people } = useEveryday();
+  const ask = people?.changeQuestion;
+  const [to, setTo] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    ask?.(last).then((at) => live && setTo(at)).catch(() => undefined);
+
+    return () => {
+      live = false;
+    };
+  }, [ask, last]);
+
+  return to;
+}
+
 /** The question itself, as it arrives. What is missing for it is said in its place. */
 export function Question({ last }: { last: boolean }) {
   const { request, onError } = useGrowth();
@@ -85,9 +102,9 @@ function OfList({ uuid }: { uuid: string }) {
 
 function Ask({ title, says, people, back, ask, letEnd }: { title: string; says: string; people: number; back: string; ask: () => Promise<unknown>; letEnd?: () => Promise<unknown> }) {
   const { canEdit, notify } = useGrowth();
-  const { go, people: host } = useEveryday();
+  const { go } = useEveryday();
   const { busy, refused, press } = usePress();
-  const change = host?.changeQuestion?.(true);
+  const change = useChangeOf(true);
 
   return (
     <Mid>

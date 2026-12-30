@@ -107,8 +107,8 @@ export interface PeopleHost {
   withUs?: (email: string) => Promise<WithUs>;
   /** Keeps the proof that people said yes in writing, and answers its reference. */
   uploadProof?: (file: File) => Promise<string>;
-  /** Where the words of the question to a brought list are changed; `last`: those of the last question. */
-  changeQuestion?: (last: boolean) => string;
+  /** Where the words of the question to a brought list are changed; `last`: those of the last question. Null: nowhere yet. */
+  changeQuestion?: (last: boolean) => Promise<string | null>;
 }
 
 export interface EverydayHost {

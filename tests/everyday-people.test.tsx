@@ -195,8 +195,9 @@ describe('The last question', () => {
     answers['GET everyday/ending'] = { ending: { people: 18, first: '2027-01-31', last: '2027-01-31', lists: [{ uuid: 'l1', name: 'Clients of 2024', people: 18 }] } };
     answers['GET everyday/question?last=1'] = LETTER;
     answers['POST everyday/ending/ask'] = { people: 18 };
-    mount(<LastQuestion />);
+    mount(<LastQuestion />, { people: { changeQuestion: async (last) => `/words/${last}` } });
     expect(await screen.findByText('May we still write to you?')).toBeTruthy();
+    expect((await screen.findByRole('link', { name: 'Change these words' })).getAttribute('href')).toBe('/words/true');
     expect(screen.getByRole('button', { name: 'Let it end' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Ask the 18' }));
     await waitFor(() => expect(go).toHaveBeenCalledWith('/g/week'));

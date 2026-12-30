@@ -4,7 +4,7 @@ import { useGrowth } from '../../GrowthProvider';
 import { useEveryday, usePlace } from '../host';
 import { Acts, Bones, Card, Chips, Field, FIELD, Go, Mid, NotLoaded, Picks, Pill, Press, Row, Rows, Say, Steps, Win } from '../parts';
 import { count, number } from '../words';
-import { Question } from './LastQuestion';
+import { Question, useChangeOf } from './LastQuestion';
 
 const STEPS = 4;
 const PROOF = '.pdf,.png,.jpg,.jpeg,.csv,.txt';
@@ -215,8 +215,7 @@ function WhomWeAsk({ flow, onBack }: { flow: ImportFlow; onBack: () => void }) {
 }
 
 function Letter({ people, onClose }: { people: number; onClose: () => void }) {
-  const { people: host } = useEveryday();
-  const change = host?.changeQuestion?.(false);
+  const change = useChangeOf(false);
 
   return (
     <Win title="What they get" says={`${count(people, 'person', 'people')}, once`} onClose={onClose} acts={<>
