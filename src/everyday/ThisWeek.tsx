@@ -153,7 +153,7 @@ function OneWait({ wait: w }: { wait: Waiting }) {
   const { href } = useEveryday();
   switch (w.kind) {
     case 'old_fact':
-      return <Row wide name={`${quoted(w.title)} says something old`} says={`On the blog. ${w.detail ?? ''}`}><Go to={href('post', w.ref)}>Look at it</Go></Row>;
+      return <Row wide name={`${quoted(w.title)} says something old`} says={`On the blog. ${w.detail ?? ''}`}><Go to={href('post_old', w.ref)}>Look at it</Go></Row>;
     case 'permission_ends':
       return <Row wide name={`${count(w.people, 'person’s permission ends', 'people’s permission ends')}, the first ${when(w.at)}`} says="After that day the law lets us write only to those who said yes"><Go to={href('permission_ends')}>Look at it</Go></Row>;
     case 'page_not_read':

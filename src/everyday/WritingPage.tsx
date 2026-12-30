@@ -95,7 +95,7 @@ export function WritingPage({ id }: { id: string }) {
   const open = (m: Writing['made'][number]) => {
     // It is read from now on, whatever becomes of this call.
     writer.seen(w.id, m.ref).catch(() => undefined);
-    go(href(m.what === 'email' || m.what === 'part' ? 'newsletter' : m.what === 'words' ? 'post_results' : 'post', m.ref));
+    go(href(m.what === 'email' || m.what === 'part' ? 'newsletter' : m.what === 'words' ? 'post_share' : 'post', m.ref));
   };
 
   return (

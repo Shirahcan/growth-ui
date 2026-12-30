@@ -8,3 +8,7 @@ export { ComesNextPage, IdeaPage, IdeasLeftOut } from './ComesNext';
 export { MakePage, StartPost } from './MakePages';
 export { WrittenPage } from './WrittenPage';
 export type { WrittenItem, WrittenKind } from './WrittenPage';
+export { EarlierWords, PostPage } from './PostPage';
+export type { PostOnTheBlog } from './PostPage';
+export { OldNumberPage } from './OldNumber';
+export { SharePost } from './SharePost';

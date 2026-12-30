@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ComesNextPage, EverydayProvider, GrowthProvider, IdeaPage, MakePage, NewsPage, OlderNews, StartPost, ThisWeek, WritingPage, WrittenPage, type EverydayHost, type Writing } from '../src';
+import { ComesNextPage, EarlierWords, EverydayProvider, GrowthProvider, IdeaPage, MakePage, NewsPage, OlderNews, OldNumberPage, PostPage, SharePost, StartPost, type PostOnTheBlog, ThisWeek, WritingPage, WrittenPage, type EverydayHost, type Writing } from '../src';
 import { calendarFile } from '../src/everyday/ComesNext';
 import { clock, day, moment } from '../src/everyday/words';
 
@@ -17,6 +17,13 @@ const WEEK = {
   next: [{ what: 'newsletter', ref: 'c1', title: 'Your month', at: inDays(3) }], people: { total: 1240, added: 86 }, first: false,
 };
 const WRITING: Writing = { id: 'r1', state: 'ready', title: '500 researchers invited', steps: [], made: [{ what: 'post', ref: 'w1', title: 'What an invitation asks' }], unsure: [{ what: '60 days', why: 'It is not on the page.' }], why: null, ask: { news: 7, ways: ['post'] } };
+
+const POST: PostOnTheBlog = {
+  uuid: 'p1', title: 'How much money you must show', status: 'published', since: '2026-06-03T09:00:00Z', off_since: null, address: 'https://x/blog/a', changed: false, fields_version: 4,
+  author: { id: 1, name: 'Ada' }, subject: { id: 3, name: 'Money' }, offer: { kind: 'booking', ref: null }, did: { people: 1412, to_the_end: 803, asked: 41, clients: 3 },
+  true: { old: null, numbers: 3, dates: 0, sources: [{ label: 'canada.ca', url: 'https://canada.ca/x' }], links: 5, links_looked_at: '2026-12-29T09:00:00Z', links_broken: [{ url: 'https://gone.example/page', moved_to: null }] },
+  led_by: { posts: 2, newsletters: 1 }, newest: { uuid: 'p9', title: 'Proof of funds' },
+};
 
 let answers: Record<string, unknown>;
 let request: ReturnType<typeof vi.fn>;
@@ -211,22 +218,144 @@ describe('Written', () => {
   const list = { items: [{ ...item, kind: 'post', uuid: 'p1', title: 'Biometrics', state: 'live', people: 412 }, { ...item, kind: 'newsletter', uuid: 'c1', title: 'November', state: 'sent', people: 212, opened: 103 }], more: true, counts: { post: 78, newsletter: 9, notice: 0, page: 4 } };
 
   it('says how each stands, and takes a post off the blog only after a yes', async () => {
-    answers = { 'GET everyday/written': list, 'POST blog/posts/p1/unpublish': {} };
+    answers = { 'GET everyday/written': list, 'GET everyday/posts/p1': { post: POST }, 'POST everyday/posts/p1/off': {} };
     mount(<WrittenPage kind={null} onKind={vi.fn()} />);
     expect(await screen.findByText(/read by 412 people/)).toBeTruthy();
     expect(screen.getByText(/opened by 103 of 212/)).toBeTruthy();
     expect(screen.getByRole('radio', { name: 'Everything, 91' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'More for: Biometrics' }));
     fireEvent.click(await screen.findByRole('menuitem', { name: 'Take it off the blog' }));
-    expect(request).not.toHaveBeenCalledWith('POST', 'blog/posts/p1/unpublish', {});
-    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Take it off' }));
-    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'blog/posts/p1/unpublish', {}));
+    // Who read it and what leads to it is said before the yes.
+    expect(await screen.findByText(/1,412 people read it since .*2 other posts and 1 newsletter lead to it\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'To the blog' }));
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Take it off' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'everyday/posts/p1/off', { lead: 'blog' }));
+  });
+
+  it('opens a post readers have on how it does, and one being written where it is written', async () => {
+    answers = { 'GET everyday/written': { ...list, items: [list.items[0], { ...item, kind: 'post', uuid: 'p2', title: 'Fees', state: 'draft', people: null }] } };
+    mount(<WrittenPage kind={null} onKind={vi.fn()} />);
+    expect((await screen.findAllByRole('link', { name: 'Open' })).map((a) => a.getAttribute('href'))).toEqual(['/g/post_live/p1', '/g/post/p2']);
   });
 
   it('helps when there is none of a kind', async () => {
     answers = { 'GET everyday/written': { ...list, items: [], more: false } };
     mount(<WrittenPage kind="notice" onKind={vi.fn()} />);
     expect((await screen.findByRole('link', { name: 'Write a notice' })).getAttribute('href')).toBe('/g/notice_new');
+  });
+});
+
+describe('A post on the blog', () => {
+  it('says how it does and that it is still true', async () => {
+    answers = { 'GET everyday/posts/p1': { post: POST } };
+    mount(<PostPage uuid="p1" />);
+    expect(await screen.findByText('1,412')).toBeTruthy();
+    expect(screen.getByText('3 numbers')).toBeTruthy();
+    expect(screen.getByText('A link does not open')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Change the words' }).getAttribute('href')).toBe('/g/post/p1');
+    expect(screen.queryByRole('button', { name: 'Put the new words on the blog' })).toBeNull();
+  });
+
+  it('never shows 0 for clients it could not count, and leads to what is old', async () => {
+    answers = { 'GET everyday/posts/p1': { post: { ...POST, did: { ...POST.did, clients: null }, true: { ...POST.true, old: 'It names $14,690.' } } } };
+    mount(<PostPage uuid="p1" />);
+    expect(await screen.findByText('Not known')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Look at it' }).getAttribute('href')).toBe('/g/post_old/p1');
+  });
+
+  it('puts changed words on the blog, and says thing by thing why it cannot', async () => {
+    answers = { 'GET everyday/posts/p1': { post: { ...POST, changed: true } }, 'POST blog/posts/p1/publish': Object.assign(new Error('x'), { response: { status: 422, data: { message: 'Not ready.', errors: { readiness: ['It has no picture.'] } } } }) };
+    mount(<PostPage uuid="p1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Put the new words on the blog' }));
+    expect(await screen.findByText('It has no picture.')).toBeTruthy();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('changes who wrote it, with the version it was read at', async () => {
+    answers = { 'GET everyday/posts/p1': { post: POST }, 'GET blog/authors': { authors: [{ id: 1, name: 'Ada' }, { id: 2, name: 'Bo' }] }, 'PUT blog/posts/p1': {} };
+    mount(<PostPage uuid="p1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Change who wrote it' }));
+    fireEvent.click(await screen.findByRole('radio', { name: 'Bo' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Keep it' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('PUT', 'blog/posts/p1', { author_id: 2, if_fields_version: 4 }));
+  });
+
+  it('puts it back when it was taken off', async () => {
+    answers = { 'GET everyday/posts/p1': { post: { ...POST, status: 'unpublished', off_since: inDays(-1) } }, 'POST blog/posts/p1/publish': {} };
+    mount(<PostPage uuid="p1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Put it back on the blog' }));
+    await waitFor(() => expect(onNotice).toHaveBeenCalledWith('It is on the blog again.'));
+  });
+});
+
+describe('An old number', () => {
+  const N = { number: 0, text: '$14,690', state: 'changed', label: 'For one person', was: '$14,690', now: '$15,263', as_of: '2026-07-01', look_by: null, source: { label: 'canada.ca', url: 'https://canada.ca/x' }, places: [{ where: 'Under “How much”', before: 'You show $14,690.', after: 'You show $15,263.' }] };
+
+  it('shows what I would change, puts it right, and names the email that said it too', async () => {
+    answers = { 'GET everyday/posts/p1/old': { asked: true, unfinished: false, numbers: [N] }, 'GET everyday/posts/p1': { post: POST }, 'POST everyday/posts/p1/old/use': { said_too: [{ uuid: 'c1', title: 'Your month', at: '2026-12-12T09:00:00Z', opened: 361 }] } };
+    mount(<OldNumberPage uuid="p1" />);
+    expect(await screen.findByText('I would change this one place')).toBeTruthy();
+    answers['GET everyday/posts/p1/old'] = { asked: true, unfinished: false, numbers: [] };
+    fireEvent.click(screen.getByRole('button', { name: 'Use the new number' }));
+    expect(await screen.findByText('“Your month” said the old one too')).toBeTruthy();
+    expect(request).toHaveBeenCalledWith('POST', 'everyday/posts/p1/old/use', { number: 0, now: '$15,263' });
+    expect(screen.queryByText('Nothing is old in it')).toBeNull();
+  });
+
+  it('leaves it only with a reason, and never offers a press that would take unfinished words along', async () => {
+    answers = { 'GET everyday/posts/p1/old': { asked: true, unfinished: true, numbers: [N] }, 'GET everyday/posts/p1': { post: POST }, 'POST everyday/posts/p1/old/leave': {} };
+    mount(<OldNumberPage uuid="p1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'It is right as it is' }));
+    expect(screen.queryByRole('button', { name: 'Use the new number' })).toBeNull();
+    const yes = await screen.findByRole('button', { name: 'Leave it' });
+    expect((yes as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(/Why/), { target: { value: 'About 2026 on purpose' } });
+    fireEvent.click(yes);
+    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'everyday/posts/p1/old/leave', { number: 0, why: 'About 2026 on purpose' }));
+  });
+
+  it('says so when the official numbers could not be read, never that all is well', async () => {
+    answers = { 'GET everyday/posts/p1/old': { asked: false, unfinished: false, numbers: [] }, 'GET everyday/posts/p1': { post: POST } };
+    mount(<OldNumberPage uuid="p1" />);
+    expect(await screen.findByText('The official numbers could not be read just now')).toBeTruthy();
+    expect(screen.queryByText('Nothing is old in it')).toBeNull();
+  });
+});
+
+describe('Sharing a post', () => {
+  const piece = (channel: string, over = {}) => ({ channel, saved: false, fields: {}, ai_used: null, made_by: null, updated_at: null, copied_at: null, copied_by: null, checks: { ready: true, items: [], verify_open: false }, ...over });
+
+  it('offers the words, and says where it was posted', async () => {
+    answers = {
+      'GET blog/posts/p1/channels': { post_url: 'https://x/blog/a', channels: [piece('linkedin_post', { saved: true, fields: { hook: 'You are invited.', pain: 'Now you have 60 days.' } }), piece('google_post', { shared_at: '2026-12-29T09:00:00Z', shared_by: 'Ada' }), piece('medium'), piece('linkedin_article')] },
+      'GET everyday/posts/p1': { post: POST }, 'POST blog/posts/p1/channels/linkedin_post/shared': { channel: piece('linkedin_post', { shared_at: '2026-12-30T09:00:00Z' }) },
+    };
+    mount(<SharePost uuid="p1" />);
+    expect(await screen.findByText(/Now you have 60 days\./)).toBeTruthy();
+    expect(screen.getByText('Posted by Ada, 29 December')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'I posted it: LinkedIn' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('radio', { name: 'Google' }));
+    expect(screen.getByRole('button', { name: 'Write them for me' })).toBeTruthy();
+  });
+});
+
+describe('Earlier words', () => {
+  it('says what changed, and brings words back only after a yes', async () => {
+    const v = { title: 'A', elements: 9, by_name: 'Ada' };
+    answers = {
+      'GET blog/posts/p1/versions': { keep: 50, versions: [{ ...v, id: 'v2', kind: 'published', changes: null, created_at: inDays(0), current: true }, { ...v, id: 'v1', kind: 'published', changes: { total: 1, changes: [{ uid: 'a', label: 'the heading “Money”', how: 'changed' }] }, created_at: inDays(-1), current: false }] },
+      'GET blog/posts/p1/document': { revision: 'r9' }, 'GET blog/posts/p1': { post: { title: 'Biometrics' } }, 'POST blog/posts/p1/versions/v1/restore': {},
+    };
+    mount(<EarlierWords uuid="p1" />);
+    fireEvent.click((await screen.findAllByRole('button', { name: /^More for: the words of/ }))[0]!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'See what changed' }));
+    expect(await screen.findByText('the heading “Money”')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Good' }));
+    fireEvent.click(screen.getAllByRole('button', { name: /^More for: the words of/ })[0]!);
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Bring these back' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Bring them back' }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith('POST', 'blog/posts/p1/versions/v1/restore', { revision: 'r9' }));
+    await waitFor(() => expect(go).toHaveBeenCalledWith('/g/post/p1'));
   });
 });
 

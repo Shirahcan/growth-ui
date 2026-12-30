@@ -3,6 +3,7 @@ import { useGrowth } from '../GrowthProvider';
 import { copyText } from '../ui/primitives';
 import { useEveryday, useRead, type Place } from './host';
 import { Acts, Bones, Card, Chips, Dots, Field, FIELD, Go, NotLoaded, Pill, Press, Row, Rows, Say, Win, type DotsItem, type Tone } from './parts';
+import { TakeOffOf } from './PostPage';
 import { KIND_NAMES } from './ThisWeek';
 import { count, day, moment, number, when } from './words';
 
@@ -54,6 +55,13 @@ export function standing(i: WrittenItem): { tone: Tone; words: string } {
     case 'open': return { tone: 'good', words: 'Open' };
     case 'closed': return { tone: 'plain', words: 'Closed' };
   }
+}
+
+/** What readers had already opens on how it does; anything else opens where it is written. */
+function placeOf(i: WrittenItem): Place {
+  if (i.kind === 'post' && (i.state === 'live' || i.state === 'old_fact' || i.state === 'taken_off')) return 'post_live';
+
+  return i.kind === 'newsletter' && i.state === 'sent' ? 'newsletter_results' : i.kind;
 }
 
 /** What it is, since when, and whom it reached. */
@@ -111,7 +119,7 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
   const copy = (text: string, done: string) => void copyText(text).then((ok) => (ok ? notify(done) : onError(new Error('This browser did not let me copy it. Mark it and copy it by hand.'))));
 
   const more = (i: WrittenItem): DotsItem[] => {
-    const open: DotsItem = { label: i.state === 'draft' ? 'Go on with it' : 'Open it', to: href(i.kind, i.uuid) };
+    const open: DotsItem = { label: i.state === 'draft' ? 'Go on with it' : 'Open it', to: href(placeOf(i), i.uuid) };
     const number_: DotsItem = { label: 'Copy its number', act: () => copy(i.uuid, 'Its number is copied.') };
     if (i.kind === 'post') {
       const live = i.state === 'live' || i.state === 'old_fact';
@@ -166,7 +174,7 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
 
                   return (
                     <Row key={`${i.kind}-${i.uuid}`} name={i.title || 'Without a title'} says={says(i, i.audience ? words.audiences[i.audience] ?? null : null)} pill={<Pill tone={pill.tone}>{pill.words}</Pill>}>
-                      <Go look="text" to={href(i.kind === 'newsletter' && i.state === 'sent' ? 'newsletter_results' : i.kind, i.uuid)}>Open</Go>
+                      <Go look="text" to={href(placeOf(i), i.uuid)}>Open</Go>
                       <Dots about={i.title || KIND_NAMES[i.kind]} items={more(i)} />
                     </Row>
                   );
@@ -178,10 +186,11 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
           )}
         </Card>
       )}
-      {asking ? <Sure asking={asking} onClose={() => setAsking(null)} onYes={async () => {
+      {asking?.what === 'off' ? <TakeOffOf uuid={asking.item.uuid} onClose={() => setAsking(null)} onDone={() => { setAsking(null); again(); }} /> : null}
+      {asking && asking.what !== 'off' ? <Sure item={asking.item} what={asking.what} onClose={() => setAsking(null)} onYes={async () => {
         const { item, what } = asking;
         const at = item.kind === 'post' ? `blog/posts/${item.uuid}` : item.kind === 'notice' ? `announcements/${item.uuid}` : `campaigns/${item.uuid}`;
-        await act(() => (what === 'delete' ? request('DELETE', at) : request('POST', `${at}/${what === 'off' ? 'unpublish' : 'end'}`, {})), what === 'delete' ? 'It is deleted.' : what === 'off' ? 'It is off the blog. You find it here, and can put it back.' : 'Nobody sees it any more.');
+        await act(() => (what === 'delete' ? request('DELETE', at) : request('POST', `${at}/end`, {})), what === 'delete' ? 'It is deleted.' : 'Nobody sees it any more.');
         setAsking(null);
       }} /> : null}
     </div>
@@ -189,21 +198,20 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
 }
 
 const SURE = {
-  off: { title: 'Take it off the blog?', says: 'Who follows a link to it finds nothing. Google forgets it after a while. It stays here, and you can put it back.', yes: 'Take it off' },
   delete: { title: 'Delete it?', says: 'It is gone for good, with everything written in it.', yes: 'Delete it' },
   end: { title: 'Stop showing it?', says: 'It goes from every page at once. It stays here.', yes: 'Stop showing it' },
 } as const;
 
-function Sure({ asking, onClose, onYes }: { asking: { item: WrittenItem; what: keyof typeof SURE }; onClose: () => void; onYes: () => Promise<void> }) {
+function Sure({ item, what, onClose, onYes }: { item: WrittenItem; what: keyof typeof SURE; onClose: () => void; onYes: () => Promise<void> }) {
   const [busy, setBusy] = useState(false);
-  const words = SURE[asking.what];
+  const words = SURE[what];
 
   return (
     <Win title={words.title} says={words.says} onClose={onClose} acts={<>
       <Press look="danger" busy={busy} onClick={() => { setBusy(true); void onYes().finally(() => setBusy(false)); }}>{words.yes}</Press>
       <Press look="text" onClick={onClose}>Go back</Press>
     </>}>
-      <p className="ge-label">{asking.item.title || 'Without a title'}</p>
+      <p className="ge-label">{item.title || 'Without a title'}</p>
     </Win>
   );
 }

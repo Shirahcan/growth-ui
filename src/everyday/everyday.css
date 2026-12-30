@@ -40,6 +40,22 @@
 .ge-say-warn { background: #fff0d2; color: #744600; }
 .ge-say-ok { background: #e4f6ec; color: #14603f; }
 
+.ge-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 14px 0 0; }
+.ge-nums div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.ge-nums dd { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 800; }
+.ge-nums dt { color: var(--ge-soft); }
+.ge-list { margin: 6px 0 0; padding: 0 0 0 18px; }
+.ge-list li + li { margin-top: 8px; }
+.ge-list .ge-soft { font-size: 14px; }
+.ge-say .ge-in { display: inline; background: #fff; border-radius: 6px; padding: 0 4px; }
+.ge-any { overflow-wrap: anywhere; }
+.ge-link { font-weight: 600; color: var(--ge-link); text-decoration: underline; }
+.ge-words { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 62ch; max-height: 60vh; overflow-y: auto; position: relative; }
+.ge-picture { display: block; width: 100%; height: auto; margin-top: 14px; border-radius: 16px; border: 1px solid var(--ge-line); }
+.ge-choose { margin-top: 14px; }
+.ge-older { margin-top: 14px; }
+@media (max-width: 640px) { .ge-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
 .ge-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .ge-chip { min-height: 44px; border: 1px solid var(--ge-edge); border-radius: 999px; background: #fff; padding: 0 16px; font: inherit; font-weight: 600; color: var(--gr-ink, #0f172a); cursor: pointer; }
 .ge-chip.ge-on { border-color: var(--gr-accent, #4361ee); background: var(--ge-pale); color: var(--ge-dark); }

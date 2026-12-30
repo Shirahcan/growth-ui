@@ -12,8 +12,9 @@ import { useGrowthChrome } from '../shell/useGrowthChrome';
 export type Place =
   | 'week' | 'news' | 'older' | 'writing' | 'plan' | 'idea' | 'ideas_out'
   | 'make' | 'start' | 'from_file' | 'from_template'
-  | 'written' | 'post' | 'post_new' | 'post_results' | 'newsletter' | 'newsletter_new' | 'newsletter_results' | 'notice' | 'notice_new' | 'page' | 'page_new'
-  | 'people' | 'permission_ends' | 'bring' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender';
+  /** `post`: where its words are changed. `post_live`: how it does, once readers can see it. */
+  | 'written' | 'post' | 'post_live' | 'post_old' | 'post_share' | 'post_earlier' | 'post_new' | 'post_results' | 'newsletter' | 'newsletter_new' | 'newsletter_results' | 'notice' | 'notice_new' | 'page' | 'page_new'
+  | 'people' | 'permission_ends' | 'bring' | 'results' | 'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
 
 export type Way = 'post' | 'email' | 'part' | 'words';
 
