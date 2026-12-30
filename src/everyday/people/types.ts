@@ -32,7 +32,7 @@ export interface Sent {
 
 export interface WholePerson extends Person {
   why: { basis: string | null; may: boolean; since: string | null; until: string | null; words: string | null };
-  stopped: { reason: string; at: string | null; detail: string | null; everywhere: boolean } | null;
+  stopped: { reason: string; at: string | null; detail: string | null; everywhere: boolean; /** Their own answer to "why?". */ said?: string | null; note?: string | null } | null;
   changes: { at: string | null; event: string; basis: string | null; source: string | null }[];
   chose: { often: string | null; topics: string[]; paused_until: string | null };
   lists: { uuid: string; name: string }[];
@@ -46,6 +46,20 @@ export interface Counts {
   waiting: number;
   stopped: number;
 }
+
+/** What people answered to "why?" when they stopped our emails, and how many said nothing. */
+export interface WhyStopped {
+  said: Record<string, number>;
+  silent: number;
+}
+
+/** The answers one can choose, as somebody says them. */
+export const REASON: Record<string, string> = {
+  too_often: 'The emails came too often',
+  not_relevant: 'They were not about them',
+  never_signed_up: 'They never signed up',
+  other: 'Another reason',
+};
 
 export interface AList {
   uuid: string;

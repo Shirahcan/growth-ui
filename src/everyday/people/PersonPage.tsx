@@ -4,7 +4,7 @@ import { useEveryday, usePlace, useRead, type WithUs } from '../host';
 import { Acts, Bones, Card, Go, Mid, NotLoaded, Press, Row, Rows, Say, Win } from '../parts';
 import { clock, day, quoted } from '../words';
 import { Question } from './LastQuestion';
-import { EVENTS, permission, placeOf, where, type Sent, type WholePerson } from './types';
+import { EVENTS, permission, placeOf, REASON, where, type Sent, type WholePerson } from './types';
 import { PersonDots, usePress, useProof } from './Windows';
 
 const at = (iso: string) => `${day(iso)}, ${clock(iso)}`;
@@ -93,7 +93,7 @@ function Why({ p }: { p: WholePerson }) {
       case 'bounced': return <Say title="Their address does not work" tone="warn">Our email came back{when}.</Say>;
       case 'complained': return <Say title="They said that they did not want our email" tone="warn">In their mail box{when}.{p.stopped.everywhere ? ' No product of ours writes to them.' : ''}</Say>;
       case 'manual': return <Say title={`Our team stopped it${when}`} tone="warn">{p.stopped.detail}</Say>;
-      default: return <Say title={`They stopped our emails${when}`} tone="warn">Only they can start them again.</Say>;
+      default: return <Say title={`They stopped our emails${when}`} tone="warn">{p.stopped.said && REASON[p.stopped.said] ? `They told us why: ${REASON[p.stopped.said]}.${p.stopped.note ? ` ${quoted(p.stopped.note)}` : ''} ` : ''}Only they can start them again.</Say>;
     }
   }
   if (p.state === 'waiting') return <Say title="They have not said yes yet" tone="warn">They gave their address {where(p.came)}, and have not answered our email. Nothing is sent until then.</Say>;

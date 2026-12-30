@@ -3,12 +3,14 @@ import { useGrowth } from '../../GrowthProvider';
 import { useEveryday, usePlace, useRead } from '../host';
 import { Acts, Bones, Card, Chips, Field, FIELD, Go, Mid, NotLoaded, Pill, Press, Row, Rows, Say } from '../parts';
 import { count, number, quoted } from '../words';
-import { lineOf, type Counts, type Person } from './types';
+import { lineOf, REASON, type Counts, type Person, type WhyStopped } from './types';
 import { PersonDots } from './Windows';
 
 interface Found {
   counts: Counts;
   people: Person[];
+  /** Only with those who stopped. */
+  why?: WhyStopped;
   meta: { current_page: number; last_page: number; total: number };
 }
 
@@ -92,9 +94,22 @@ export function PeoplePage({ from = {} }: { from?: PeopleFrom }) {
       <div aria-live="polite" aria-busy={data === null && !failed}>
         {failed ? <NotLoaded what="These people" says="They are safe." again={again} /> : data === null ? <Bones what="the people" /> : data.people.length === 0 ? (
           <Say>{q !== '' ? `Nobody here is called ${quoted(q)}.` : 'Nobody stands here now.'}</Say>
-        ) : <Pages key={`${path}#${turn}`} path={path} first={data} onChanged={changed} />}
+        ) : <>{data.why ? <WhyTheyStopped why={data.why} /> : null}<Pages key={`${path}#${turn}`} path={path} first={data} onChanged={changed} /></>}
       </div>
     </Card>
+  );
+}
+
+function WhyTheyStopped({ why }: { why: WhyStopped }) {
+  const said = Object.entries(why.said).filter(([key]) => REASON[key]);
+  if (said.length === 0) return null;
+
+  return (
+    <Say title="Why they stopped, in their own answer">
+      <ul className="ge-list">{said.map(([key, n]) => <li key={key}>{REASON[key]}: {number(n)}</li>)}</ul>
+      {why.silent > 0 ? `${number(why.silent)} did not say. ` : ''}
+      {why.said.never_signed_up ? 'Look where those who never signed up came from: open them below.' : why.said.too_often ? 'Settings holds how many emails somebody gets in a day.' : ''}
+    </Say>
   );
 }
 

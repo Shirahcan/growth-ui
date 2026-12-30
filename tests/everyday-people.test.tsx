@@ -70,6 +70,20 @@ describe('People', () => {
     await waitFor(() => expect(calls('POST')).toEqual([['audience/subscribers/p1/suppress', { detail: 'asked on the phone' }]]));
   });
 
+  it('says why people stopped, in their own answer', async () => {
+    answers['GET everyday/people'] = { counts: { ...COUNTS, stopped: 12 }, people: [P()], meta: { current_page: 1, last_page: 1, total: 1 } };
+    answers['GET everyday/people?who=stopped'] = { ...(answers['GET everyday/people'] as object), why: { said: { too_often: 3, never_signed_up: 1 }, silent: 8 } };
+    const all = mount(<PeoplePage />);
+    fireEvent.click(await screen.findByRole('radio', { name: 'Stopped, 12' }));
+    expect(await screen.findByText('The emails came too often: 3')).toBeTruthy();
+    expect(screen.getByText(/8 did not say\. Look where those who never signed up came from/)).toBeTruthy();
+    all.unmount();
+
+    answers['GET everyday/people/p1'] = { person: { ...P({ state: 'stopped' }), why: { basis: null, may: false, since: null, until: null, words: null }, stopped: { reason: 'unsubscribed', at: null, detail: null, everywhere: false, said: 'too_often', note: 'Every day!' }, changes: [], chose: { often: null, topics: [], paused_until: null }, lists: [], sent: [] } };
+    mount(<PersonPage uuid="p1" />);
+    expect(await screen.findByText(/They told us why: The emails came too often\. “Every day!” Only they/)).toBeTruthy();
+  });
+
   it('shows the people of one list, and an empty beginning', async () => {
     answers['GET everyday/people?list=l1'] = { counts: COUNTS, people: [P()], meta: { current_page: 1, last_page: 1, total: 1 } };
     const one = mount(<PeoplePage from={{ list: 'l1', name: 'Clients of 2024' }} />);
