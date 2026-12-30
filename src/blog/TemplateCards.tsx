@@ -235,18 +235,27 @@ export function TemplateFullPreview({ name, preview }: { name: string; preview: 
       ))}
     </div>
   );
-  let body: ReactNode;
-  if (preview?.channel && isChannelKind(preview.channel.kind)) body = <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} width={width} />;
-  else if (preview?.frame) body = <ReaderPage src={preview.frame} title={`${name} preview`} full={width} />;
-  else if (preview?.html) body = <FullFrame title={`${name} preview`} html={inTheLightScheme(withPicturePlaceholders(preview.html))} mobile={width === 'mobile'} />;
-  else return <p className="gr-hint">This template could not be drawn. Open it to see its parts.</p>;
+  if (!canBeDrawn(preview)) return <p className="gr-hint">This template could not be drawn. Open it to see its parts.</p>;
 
   return (
     <div className="gr-stack">
       {toggle}
-      {body}
+      <TemplateWhole name={name} preview={preview} width={width} />
     </div>
   );
+}
+
+/** There is something to show a reader; otherwise only its shape is known. */
+export function canBeDrawn(preview: TemplatePreview | null | undefined): preview is TemplatePreview {
+  return Boolean(preview && ((preview.channel && isChannelKind(preview.channel.kind)) || preview.frame || preview.html));
+}
+
+/** The page, the email or the channel piece itself, at its full height. */
+export function TemplateWhole({ name, preview, width }: { name: string; preview: TemplatePreview; width: 'desktop' | 'mobile' }) {
+  if (preview.channel && isChannelKind(preview.channel.kind)) return <ChannelThumb kind={preview.channel.kind} fields={preview.channel.fields} width={width} />;
+  if (preview.frame) return <ReaderPage src={preview.frame} title={`${name} preview`} full={width} />;
+
+  return <FullFrame title={`${name} preview`} html={inTheLightScheme(withPicturePlaceholders(preview.html ?? ''))} mobile={width === 'mobile'} />;
 }
 
 /** A page with nothing that runs, and its addresses read from where it came from. */

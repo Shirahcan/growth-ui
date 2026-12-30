@@ -3,6 +3,7 @@ import { useGrowth } from '../GrowthProvider';
 import type { TemplatePreview } from '../blog/useCreatePostFlow';
 import { unwrap, type Envelope } from '../plan/types';
 import { isChannelKind, type ChannelKind } from '../blog/share/ShareFrames';
+import { readTemplatePreview } from './readTemplatePreview';
 
 /** One template as the Templates page lists it (growth-service `GET layouts`). */
 export interface TemplateRow {
@@ -13,6 +14,8 @@ export interface TemplateRow {
   status: 'active' | 'retired';
   parts: number;
   edited?: boolean;
+  /** How many posts or newsletters began with it; absent where nobody counts. */
+  used?: number;
   updated_at?: string;
   /** What it was made from, when an admin made it from a post or a newsletter. */
   source?: { kind: 'post' | 'newsletter'; uuid: string; title: string; words: 'keep' | 'guidance' } | null;
@@ -124,16 +127,7 @@ export function useTemplates(options: TemplatesOptions = {}) {
       const done = (p: TemplatePreview | null) => {
         if (mounted.current) setPreviews((all) => ({ ...all, [id]: p }));
       };
-      if ((t.kind === 'post' || t.kind === 'page') && framePreview) {
-        framePreview(t.key).then((frame) => done(frame ? { nodes: [], tree: null, frame } : null)).catch(() => done(null));
-      } else {
-        request<Envelope<{ preview: { kind: string; html?: string; channel?: Record<string, unknown> } }>>('GET', `layouts/${encodeURIComponent(t.key)}/reader-preview`)
-          .then((res) => {
-            const p = unwrap(res).preview;
-            done(p?.channel && isChannelKind(p.kind) ? { nodes: [], tree: null, channel: { kind: p.kind, fields: p.channel } } : { nodes: [], tree: null, html: p?.html ?? null });
-          })
-          .catch(() => done(null));
-      }
+      void readTemplatePreview(request, t, framePreview).then(done);
     });
   }, [rows, framePreview, request]);
 

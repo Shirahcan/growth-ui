@@ -1,6 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
+import type { SharePictureSource } from '../blog/share/SharePicturePicker';
+import type { CtaActionKind } from '../blog/types';
+import type { RadarCountry } from '../settings/types';
 import { useGrowthChrome } from '../shell/useGrowthChrome';
 import type { SaysItIsOpen } from './studio/WritingIn';
 
@@ -32,7 +35,11 @@ export type Place =
   /** `post_beside`: earlier words of a post beside the words of now, `<uuid>|<the version>`. */
   | 'post_beside'
   /** `post_email`: the one email a post brings, before it leaves. `post_up`: right after it went on the blog, or got its day. `post_google`: how Google shows it. */
-  | 'post_email' | 'post_up' | 'post_google' |'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
+  | 'post_email' | 'post_up' | 'post_google'
+  /** `template`: one whole, as a reader gets it. `template_edit`: where it is laid out. `template_new`: a new one, or `copy:<key>` for a copy of one. `template_write`: something new begun with it, `<kind>|<key>`. `template_from`: a new one from a post. */
+  | 'templates' | 'template' | 'template_edit' | 'template_new' | 'template_write' | 'template_from'
+  /** `made_of`: everything kept once for all we write. `offer`, `story`, `author`: one of them, or `new`. `arrives`: whether our emails arrive. `letter_settings`: how many a day, our postal address, what people can choose. */
+  | 'made_of' | 'offers' | 'offer' | 'stories' | 'story' | 'authors' | 'author' | 'subjects' | 'brand' | 'sources' | 'source' | 'arrives' | 'letter_settings' | 'sender';
 
 export type Way = 'post' | 'email' | 'part' | 'words';
 
@@ -120,7 +127,29 @@ export interface PeopleHost {
   changeQuestion?: (last: boolean) => Promise<string | null>;
 }
 
+/** What only the product knows about templates: it draws its own pages. */
+export interface TemplatesHost {
+  /** The address of a page that shows what is made with a template as a reader gets it. Null: it cannot be drawn. */
+  frame?: (key: string) => Promise<string | null>;
+  /** LinkedIn, Google and Medium templates are used here. */
+  channels: boolean;
+}
+
+/** What only the product knows about what our writing is made of. */
+export interface MadeOfHost {
+  /** Its picture library. Unset: a photo and a logo are given by their address. */
+  pictures?: SharePictureSource;
+  /** The product's own phone field, with the country code apart. Unset: one plain field. */
+  Phone?: ComponentType<{ id: string; value: string; onChange: (value: string) => void; disabled?: boolean }>;
+  /** The countries whose waiting times can be followed. Unset: the choice is left out. */
+  countries?: RadarCountry[];
+  /** Where the button of an offer can lead, besides our news, a sign-up page and an address one writes. */
+  leads: { label: string; kind: CtaActionKind; ref: string }[];
+}
+
 export interface EverydayHost {
+  templates?: TemplatesHost;
+  madeOf?: MadeOfHost;
   people?: PeopleHost;
   notices?: NoticeHost;
   signUp?: SignUpHost;

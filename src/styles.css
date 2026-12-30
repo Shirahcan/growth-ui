@@ -471,6 +471,9 @@ a.gr-button { text-decoration: none; }
 .gr-cta-body { margin: 0.375rem 0 0; font-size: 0.875rem; color: var(--gr-ink-muted, #64748b); }
 .gr-cta-buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.875rem; }
 .gr-cta-buttons .gr-button { white-space: nowrap; pointer-events: none; }
+/* The banner's ground is the accent itself: its first button turns round, its second is only an edge. */
+.gr-cta-preview-banner .gr-button-primary { background: #fff; color: var(--gr-accent, #4361ee); }
+.gr-cta-preview-banner .gr-button-quiet { border-color: #fff; background: transparent; color: #fff; }
 
 /* ---- One file, picked or dropped (FilePicker; owner 2026-11-17: the browser's own picker looked out of place). ---- */
 .gr-stack-tight { display: flex; flex-direction: column; gap: 0.375rem; }

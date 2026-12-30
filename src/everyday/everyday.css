@@ -134,6 +134,22 @@ textarea.ge-field { min-height: 100px; padding: 12px 15px; resize: vertical; }
 .ge-found b { display: block; margin: 2px 0; font-size: 19px; line-height: 1.3; font-weight: 600; color: #1a0dab; }
 .ge-found p { margin: 0; color: #334155; }
 .ge-bone { height: 14px; margin-top: 12px; border-radius: 9px; background: #e6e9f6; }
+/* Templates: pictures of what a reader gets, and one of them whole. */
+.ge-shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px 18px; margin: 16px 0 0; padding: 0; list-style: none; }
+.ge-look { display: flex; flex-direction: column; min-width: 0; }
+.ge-look-picture { display: block; height: 220px; overflow: hidden; border: 1px solid var(--ge-line); border-radius: 16px; background: #f6f7fc; }
+.ge-look-picture:hover { border-color: var(--ge-edge); }
+.ge-look-picture:focus-visible { outline: 2px solid var(--gr-accent, #4361ee); outline-offset: 2px; }
+.ge-look-name { display: flex; align-items: flex-start; gap: 4px; margin-top: 10px; overflow-wrap: anywhere; }
+.ge-look-name + .ge-btn { align-self: flex-start; margin-top: 8px; }
+.ge-picture { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.ge-picture img { width: 64px; height: 64px; border: 1px solid var(--ge-line); border-radius: 14px; background: repeating-conic-gradient(#e6e9f6 0 25%, #fff 0 50%) 0 0 / 16px 16px; object-fit: contain; }
+.ge-colour { display: flex; align-items: center; gap: 10px; }
+.ge-colour input[type='color'] { flex-shrink: 0; width: 48px; height: 48px; padding: 4px; border: 1px solid var(--ge-edge); border-radius: 14px; background: #fff; cursor: pointer; }
+.ge-as-read { overflow-wrap: anywhere; }
+.ge-line-to-add { display: block; margin-top: 8px; padding: 10px 12px; border: 1px solid var(--ge-edge); border-radius: 12px; background: #fff; font-size: 14px; overflow-wrap: anywhere; }
+.ge-see-top {display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; }
+.ge-whole-email, .ge-whole-channel { width: 100%; max-width: 680px; margin: 0 auto; }
 
 @media (max-width: 900px) { .ge-two { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) {
