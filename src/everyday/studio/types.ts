@@ -70,6 +70,9 @@ const SAID: Record<string, { name: string; says?: string }> = {
   'readiness.next_step': { name: 'Nothing is offered at the end', says: 'Somebody who read it to the end wants to know what now' },
   'readiness.category': { name: 'It has no subject', says: 'People look through the blog by subject' },
   no_form: { name: 'There is nowhere to sign up', says: 'Add the form where people leave their address' },
+  'page.slug': { name: 'It has no address yet', says: 'Where our sign-up pages live is not set' },
+  'page.deliverable_kind': { name: 'The file they get is missing', says: 'The page promises one, and there is nothing to send' },
+  'page.ends_at': { name: 'Its last day has passed', says: 'Choose a later one, or none' },
   'email.open_check': { name: 'Something is still to look up', says: 'It is marked in the words' },
   'layout.verify_marker': { name: 'A number is still to look up', says: 'It is marked in the words' },
 };

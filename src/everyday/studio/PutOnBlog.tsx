@@ -98,7 +98,15 @@ export function PutOnBlog({ uuid, onDay = false, revision, onClose, onDone, onCh
 }
 
 /** A post nobody ever read goes for good. */
-export function DeletePost({ uuid, title, onClose, onDone }: { uuid: string; title: string; onClose: () => void; onDone: () => void }) {
+export function DeletePost({ uuid, ...rest }: { uuid: string; title: string; onClose: () => void; onDone: () => void }) {
+  return <DeleteIt path={`blog/posts/${uuid}`} ask="Delete this post?" says="It was never on the blog. This cannot be undone." {...rest} />;
+}
+
+export function DeleteNewsletter({ uuid, ...rest }: { uuid: string; title: string; onClose: () => void; onDone: () => void }) {
+  return <DeleteIt path={`campaigns/${uuid}`} ask="Delete this newsletter?" says="Nobody got it. This cannot be undone." {...rest} />;
+}
+
+function DeleteIt({ path, ask, says, title, onClose, onDone }: { path: string; ask: string; says: string; title: string; onClose: () => void; onDone: () => void }) {
   const { request, onError, notify } = useGrowth();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<string | null>(null);
@@ -107,7 +115,7 @@ export function DeletePost({ uuid, title, onClose, onDone }: { uuid: string; tit
     setBusy(true);
     setRefused(null);
     try {
-      await request('DELETE', `blog/posts/${uuid}`);
+      await request('DELETE', path);
       notify('It is deleted.');
       onDone();
     } catch (e) {
@@ -119,7 +127,7 @@ export function DeletePost({ uuid, title, onClose, onDone }: { uuid: string; tit
   }
 
   return (
-    <Win title="Delete this post?" says="It was never on the blog. This cannot be undone." onClose={onClose} acts={<>
+    <Win title={ask} says={says} onClose={onClose} acts={<>
       <Press look="danger" busy={busy} onClick={() => void remove()}>Delete it</Press>
       <Press look="text" onClick={onClose}>Keep it</Press>
     </>}>

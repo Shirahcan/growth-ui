@@ -12,7 +12,7 @@ export { EarlierWords, PostPage } from './PostPage';
 export type { PostOnTheBlog } from './PostPage';
 export { OldNumberPage } from './OldNumber';
 export { SharePost } from './SharePost';
-export { DeletePost, PutOnBlog } from './studio/PutOnBlog';
+export { DeleteNewsletter, DeletePost, PutOnBlog } from './studio/PutOnBlog';
 export { PostEmail, PostUp } from './studio/PostUp';
 export { PostGoogle } from './studio/PostGoogle';
 export { BeforeItGoes, useBeforeTheBlog, type Looked } from './studio/BeforeItGoes';
