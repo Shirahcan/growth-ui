@@ -15,7 +15,7 @@ export interface LookedOver {
 }
 
 /** Where on the page, or in which words, a finding stands. */
-export type Where = { path: number[] | null; field: string | null; words: string | null; rule: string | null };
+export type Where = { path: number[] | null; field: string | null; words: string | null; rule: string | null; /** On another page of the same sign-up page. */ page?: string | null };
 
 /** Looks when the page opens, and again whenever `turn` changes: once its words were kept. `path`: the check of that design. */
 export function useLookedOver(path: string, turn: string | number): LookedOver {
@@ -61,7 +61,7 @@ export function OneFound({ finding: f, pill, onShow }: { finding: Finding; pill?
 
   return (
     <Row name={said.name} says={said.says} pill={pill}>
-      {f.excerpt ? <Press look="text" onClick={() => onShow({ path: null, field: null, words: f.excerpt ?? null, rule: f.rule })}>Show me<span className="ge-hidden"> {said.name}</span></Press> : null}
+      {f.excerpt || f.page ? <Press look="text" onClick={() => onShow({ path: null, field: null, words: f.excerpt ?? null, rule: f.rule, page: f.page ?? null })}>Show me<span className="ge-hidden"> {said.name}</span></Press> : null}
     </Row>
   );
 }

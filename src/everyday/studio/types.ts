@@ -40,6 +40,8 @@ export interface Finding {
   excerpt?: string | null;
   suggestion?: string | null;
   part?: string | { key?: string } | null;
+  /** Another page of the same sign-up page, when it stands there. */
+  page?: string | null;
 }
 
 export interface BeforeTheBlog {
@@ -81,6 +83,7 @@ const SAID: Record<string, { name: string; says?: string }> = {
 export function saidOf(f: Finding): { name: string; says?: string } {
   const words = f.excerpt ? `“${f.excerpt.length > 90 ? `${f.excerpt.slice(0, 88).trimEnd()}…` : f.excerpt}”` : undefined;
   if (f.rule === 'layout.unfilled' || f.rule === 'layout.sample') return { name: 'The template’s own words still stand there', says: words };
+  if (f.rule === 'page_not_ready') return { name: `The page ${/^"(.+)" is/.exec(f.message)?.[1] ?? ''} is not ready yet`.replace('  ', ' '), says: 'Mark it ready, or hide it' };
   if (f.rule === 'layout.sample_heading') return { name: 'A title is still the template’s', says: words };
   if (f.rule === 'layout.verify_note') return { name: 'Something is still to look up', says: f.excerpt?.replace(/^VERIFY\s*:?\s*/i, '') || undefined };
 

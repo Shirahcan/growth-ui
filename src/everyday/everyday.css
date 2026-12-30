@@ -37,6 +37,7 @@
 .ge-new { background: var(--ge-pale); color: var(--ge-dark); }
 .ge-say { margin-top: 14px; border-radius: 16px; padding: 13px 16px; background: var(--ge-pale); color: #25377f; overflow-wrap: anywhere; }
 .ge-say b { display: block; }
+.ge-say .ge-text { display: inline; min-height: 0; padding: 6px 0; }
 .ge-say-warn { background: #fff0d2; color: #744600; }
 .ge-say-ok { background: #e4f6ec; color: #14603f; }
 

@@ -20,6 +20,7 @@ export { AboutPost, type PostDetails } from './studio/AboutPost';
 export { AboutEmail, type PostForLetter } from './studio/AboutEmail';
 export { BeforeItLeaves, useBeforeItLeaves, type LookedLetter } from './studio/BeforeItLeaves';
 export { AboutSignUp } from './studio/AboutSignUp';
+export { FormOnThePage } from './studio/FormOnThePage';
 export { AboutTemplate, KeepForNew, templateStands, ThrowAway, type TemplateMakes } from './studio/AboutTemplate';
 export { LookItOver, useLookedOver, type LookedOver, type Where } from './studio/LookedOver';
 export { AskAboutIt, type Offered, type Said } from './studio/AskAboutIt';

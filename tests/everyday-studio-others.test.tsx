@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AboutEmail, AboutSignUp, AboutTemplate, BeforeItLeaves, EverydayProvider, GrowthProvider, KeepForNew, LookItOver, templateStands, useBeforeItLeaves, useLookedOver } from '../src';
+import { AboutEmail, AboutSignUp, AboutTemplate, BeforeItLeaves, EverydayProvider, FormOnThePage, GrowthProvider, KeepForNew, LookItOver, templateStands, useBeforeItLeaves, useLookedOver } from '../src';
 
 let answers: Record<string, unknown>;
 let request: ReturnType<typeof vi.fn>;
@@ -88,6 +88,21 @@ describe('A sign-up page', () => {
     expect(screen.getByText('People see the page from before')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /what they see after/ }));
     expect(onAfter).toHaveBeenCalled();
+  });
+
+  it('draws the form as it is asked, and leads to a page of it that is not ready', async () => {
+    answers = {
+      'GET landing-pages/l1': { page: { uuid: 'l1', asks: ['name'], question_label: 'When do you travel?', button_label: 'Send it to me', consent_label: 'Send me news.' } },
+      'POST landing-pages/l1/document/check': { findings: [{ source: 'design', severity: 'block', rule: 'page_not_ready', message: '"Steps" is still a draft. Mark it ready.', page: 'pp1', excerpt: null }] },
+    };
+    const onShow = vi.fn();
+    const Look = () => <LookItOver looked={useLookedOver('landing-pages/l1/document/check', 0)} title="Before it goes online" good="Good" does={null} onShow={onShow} onDo={vi.fn()} />;
+    mount(<><FormOnThePage uuid="l1" waiting="Not yet" /><Look /></>);
+    expect(screen.getByText('Not yet')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Send it to me' })).toBeTruthy();
+    expect(screen.getByText('When do you travel?')).toBeTruthy();
+    fireEvent.click(await screen.findByRole('button', { name: 'Show me The page Steps is not ready yet' }));
+    expect(onShow.mock.calls[0]![0]).toMatchObject({ page: 'pp1', rule: 'page_not_ready' });
   });
 
   it('cannot go online while something stands in its way', async () => {
