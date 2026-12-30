@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BeforeItGoes, DeletePost, EverydayProvider, GrowthProvider, PostEmail, PostGoogle, PostUp, PutOnBlog, swapSentence, type EverydayHost, type GoingPost } from '../src';
+import { AboutPost, AskAboutIt, BeforeItGoes, useBeforeTheBlog, DeletePost, EverydayProvider, GrowthProvider, PostEmail, PostGoogle, PostUp, PutOnBlog, swapSentence, type EverydayHost, type GoingPost } from '../src';
 import { googleSays } from '../src/everyday/studio/BeforeItGoes';
 import type { BeforeTheBlog } from '../src/everyday/studio/types';
 
@@ -115,12 +115,69 @@ describe('Its email, and after', () => {
   });
 });
 
+describe('Beside the page', () => {
+  it('says what is known about the post, and opens the few fields of each row', () => {
+    const onFields = vi.fn();
+    const onPlace = vi.fn();
+    mount(
+      <AboutPost
+        uuid="p1"
+        details={{ title: 'What an invitation asks of you', facts: [{ text: '$1,525', review_by: '2027-06-01' }, { text: '27 weeks', review_by: '' }], reader_questions: [], category_id: '' }}
+        failed={false}
+        again={() => 0}
+        inWords={(name) => ({ audience: 'Moving to Canada', author_id: 'Ada Okafor' })[name] ?? ''}
+        stands={{ offer: true, questions: 0 }}
+        onFields={onFields}
+        onPlace={onPlace}
+        onOrder={() => 0}
+        more={[{ key: 'sharing', label: 'When it is shared' }]}
+        onMore={() => 0}
+        phone={false}
+        post={{ live: false, changed: false, at: null }}
+      />,
+    );
+    expect(screen.getByText('Ada Okafor')).toBeTruthy();
+    expect(screen.getByText(/1 June.*the first of 2 numbers\. 1 without a day/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Change its subject' }));
+    expect(onFields.mock.calls[0]![0]).toEqual(['category_id', 'tags']);
+    fireEvent.click(screen.getByRole('button', { name: 'Show me what we offer' }));
+    expect(onPlace).toHaveBeenCalledWith('offer');
+  });
+
+  it('shows what was written before it is taken', () => {
+    const does = { onUse: vi.fn(), onLeave: vi.fn(), onAsk: vi.fn(), onStop: vi.fn(), onWhole: vi.fn(), onWords: vi.fn() };
+    mount(
+      <AskAboutIt
+        noun="post"
+        about="Words"
+        said={[{ who: 'you', words: 'Make it shorter' }, { who: 'assistant', words: 'I took out one sentence.' }]}
+        working={null}
+        offered={{ page: true, details: [{ name: 'The title', was: 'Old', will: 'New' }] }}
+        using={false}
+        words=""
+        {...does}
+      />,
+    );
+    expect(screen.getByText('It would be: New')).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Ask' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Use the new words' }));
+    expect(does.onUse).toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Look at all of it instead' }));
+    expect(does.onWhole).toHaveBeenCalled();
+  });
+});
+
+type CheckProps = Omit<Parameters<typeof BeforeItGoes>[0], 'looked'> & { turn: number };
+function Check({ turn, ...props }: CheckProps) {
+  return <BeforeItGoes {...props} looked={useBeforeTheBlog(props.uuid, turn)} />;
+}
+
 describe('The Check part', () => {
   const props = { uuid: 'p1', turn: 1, onShow: vi.fn(), onSwap: vi.fn(() => true), onPut: vi.fn() };
 
   it('says what is good, and lets it go', async () => {
     answers = { 'GET everyday/posts/p1/before': { before: BEFORE() } };
-    mount(<BeforeItGoes {...props} />);
+    mount(<Check {...props} />);
     expect(await screen.findByText('Every number has its page')).toBeTruthy();
     expect(screen.getByText('6 numbers, from canada.ca')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'I read it, put it on the blog' }));
@@ -132,7 +189,7 @@ describe('The Check part', () => {
   it('holds it for a sentence nobody may say, and swaps it', async () => {
     const said = { path: [1, 0], field: null, words: 'You will get your permit in 8 weeks.', rule: 'outcome_guarantee' };
     answers = { 'GET everyday/posts/p1/before': { before: BEFORE({ said: [said], ready: false, findings: [{ source: 'layout', severity: 'block', rule: 'layout.verify_note', message: 'x', excerpt: 'VERIFY: the fee' }] }) } };
-    mount(<BeforeItGoes {...props} />);
+    mount(<Check {...props} />);
     expect(await screen.findByRole('heading', { name: 'One sentence may not be said' })).toBeTruthy();
     expect(screen.getByText('2 things to change first.')).toBeTruthy();
     expect(screen.getByText('the fee')).toBeTruthy();
@@ -150,7 +207,7 @@ describe('The Check part', () => {
     answers = { 'GET everyday/posts/p1/before': { before: BEFORE() } };
     const ui = (turn: number) => (
       <GrowthProvider product="portify" request={request as never} hrefFor={(() => '#') as never} onError={onError}>
-        <EverydayProvider host={{ href: () => '#', go, writer: null }}><BeforeItGoes {...props} turn={turn} /></EverydayProvider>
+        <EverydayProvider host={{ href: () => '#', go, writer: null }}><Check {...props} turn={turn} /></EverydayProvider>
       </GrowthProvider>
     );
     const { rerender } = render(ui(1));

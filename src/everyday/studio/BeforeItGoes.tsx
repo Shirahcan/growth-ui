@@ -23,14 +23,41 @@ export function googleSays(g: BeforeTheBlog['google']): { good: boolean; says: s
   return { good: true, says: 'The title and the line fit, and say what people type' };
 }
 
+/** What was looked at last. While it is looked at again, what it said before stays. */
+export interface Looked {
+  before: BeforeTheBlog | null;
+  /** How many things must change first; null until it was looked at once. */
+  things: number | null;
+  /** The last words are being looked at now. */
+  looking: boolean;
+  failed: boolean;
+  again: () => void;
+}
+
+/** Read when the post opens, and again whenever `turn` changes: once its words were kept. One reading for a page's button and its Check part. */
+export function useBeforeTheBlog(uuid: string, turn: string | number): Looked {
+  const { data, failed, again } = useRead<{ before: BeforeTheBlog }>(`everyday/posts/${encodeURIComponent(uuid)}/before`);
+  const [last, setLast] = useState<{ before: BeforeTheBlog; turn: string | number } | null>(null);
+  if (data !== null && data.before !== last?.before) setLast({ before: data.before, turn });
+  const seen = useRef(turn);
+  useEffect(() => {
+    if (seen.current === turn) return;
+    seen.current = turn;
+    again();
+  }, [turn, again]);
+  const before = last?.before ?? null;
+
+  return { before, things: before && before.findings.filter((f) => f.severity === 'block').length + before.said.length, looking: !failed && last?.turn !== turn, failed, again };
+}
+
 /**
  * The Check part of a post's page. What stands in the way comes first and says where it is; nothing here is a score.
- * `turn` changes whenever the words were kept: it is read again then. The page itself is the product's, so it does the
- * changing: `onSwap` puts other words in place of a sentence, and answers false when it does not stand in one piece.
+ * The page itself is the product's, so it does the changing: `onSwap` puts other words in place of a sentence, and
+ * answers false when it does not stand in one piece.
  */
-export function BeforeItGoes({ uuid, turn, waiting = false, at, onShow, onSwap, onPut }: {
+export function BeforeItGoes({ uuid, looked, waiting = false, at, onShow, onSwap, onPut }: {
   uuid: string;
-  turn: string | number;
+  looked: Looked;
   /** The last words are not kept yet: it may not go on the blog. */
   waiting?: boolean;
   /** The day it goes by itself. */
@@ -41,17 +68,7 @@ export function BeforeItGoes({ uuid, turn, waiting = false, at, onShow, onSwap, 
 }) {
   const { canEdit } = useGrowth();
   const { href } = useEveryday();
-  const { data, failed, again } = useRead<{ before: BeforeTheBlog }>(`everyday/posts/${encodeURIComponent(uuid)}/before`);
-  const [last, setLast] = useState<BeforeTheBlog | null>(null);
-  if (data !== null && data.before !== last) setLast(data.before);
-  const seen = useRef(turn);
-  useEffect(() => {
-    if (seen.current === turn) return;
-    seen.current = turn;
-    again();
-  }, [turn, again]);
-
-  const b = last;
+  const { before: b, failed, again, looking } = looked;
   if (b === null) {
     return failed
       ? <div className="ge-panel"><h2 className="ge-h">It could not be looked at</h2><p className="ge-sub">What you wrote is safe.</p><Acts><Press look="go" onClick={again}>Try again</Press></Acts></div>
@@ -60,7 +77,7 @@ export function BeforeItGoes({ uuid, turn, waiting = false, at, onShow, onSwap, 
 
   const stops = b.findings.filter((f) => f.severity === 'block');
   const better = b.findings.filter((f) => f.severity !== 'block');
-  const things = stops.length + b.said.length;
+  const things = looked.things ?? 0;
   const without = b.numbers.all - b.numbers.with_page;
   const google = googleSays(b.google);
 
@@ -99,7 +116,7 @@ export function BeforeItGoes({ uuid, turn, waiting = false, at, onShow, onSwap, 
       {failed ? <Say tone="warn">I could not look at your last change. <Press look="text" onClick={again}>Try again</Press></Say> : null}
       {canEdit ? (
         <Acts>
-          <Press look="go" disabled={things > 0 || waiting || data === null} onClick={() => onPut(false)}>{things > 0 ? 'Put it on the blog' : 'I read it, put it on the blog'}</Press>
+          <Press look="go" disabled={things > 0 || waiting || looking} onClick={() => onPut(false)}>{things > 0 ? 'Put it on the blog' : 'I read it, put it on the blog'}</Press>
           {things > 0 ? null : <Press look="text" disabled={waiting} onClick={() => onPut(true)}>{at ? 'On another day' : 'On a day I choose'}</Press>}
         </Acts>
       ) : null}
