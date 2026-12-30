@@ -33,6 +33,8 @@ export type Place =
   | 'google' | 'google_tells' | 'google_page' | 'google_setup' | 'assistants'
   /** `post_ask`: where a post's words are changed, with something already asked of the assistant, `<uuid>|<the words>`. Nothing is written until the person presses. */
   | 'post_ask'
+  /** Where a post's or a newsletter's words are changed, with a file whose words go into its parts, `<uuid>|<the file kept>|<its name>`. */
+  | 'post_from_file' | 'newsletter_from_file'
   /** `post_beside`: earlier words of a post beside the words of now, `<uuid>|<the version>`. */
   | 'post_beside'
   /** `post_email`: the one email a post brings, before it leaves. `post_up`: right after it went on the blog, or got its day. `post_google`: how Google shows it. */
@@ -173,7 +175,22 @@ export interface StoriesHost {
   Asked?: ComponentType<{ story: number }>;
 }
 
+/** Somebody's own file, taken in by the product: its words are put into the parts of a page where the page is written. */
+export interface FilesHost {
+  /** Kept by the product, to be read where the words are put on the page. */
+  keep: (file: File) => Promise<{ id: string; name: string }>;
+  /** A picture kept where readers can see it: its address. */
+  picture: (file: File) => Promise<string>;
+  /** The kinds of file it can read, as a file field takes them. */
+  accept: string;
+  mostMb: number;
+  /** The template a post from a file starts in. */
+  template: string;
+}
+
 export interface EverydayHost {
+  /** Unset: nothing can be begun from a file. */
+  files?: FilesHost;
   stories?: StoriesHost;
   templates?: TemplatesHost;
   madeOf?: MadeOfHost;

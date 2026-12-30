@@ -74,7 +74,7 @@ export function ArrivesPage() {
       <Press busy={busy} onClick={() => void lookAgain()}>{busy ? 'Looking…' : 'Look again'}</Press>
     </Acts>
   );
-  const rate = (c: Check | undefined, none: string, some: string) => (c?.n === undefined || !c.of ? none : `${some}: ${c.n === 0 ? 'nobody' : number(c.n)} of ${number(c.of)}`);
+  const rate = (c: Check | undefined, none: string, some: string) => (!c?.n && !c?.of ? none : !c.of ? `${some}: ${number(c.n ?? 0)}` : c.n === undefined ? none : `${some}: ${c.n === 0 ? 'nobody' : number(c.n)} of ${number(c.of)}`);
   const s = two.data?.audience;
 
   return (

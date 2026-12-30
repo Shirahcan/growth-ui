@@ -1,11 +1,13 @@
 /** Growth's everyday pages: the screens a product mounts, and what it tells them. */
 export { EverydayProvider, useEveryday } from './host';
-export type { Ask, EverydayHost, Place, Way, Writer, Writing } from './host';
+export type { Ask, EverydayHost, FilesHost, Place, Way, Writer, Writing } from './host';
 export { ThisWeek } from './ThisWeek';
 export { NewsPage, OlderNews } from './NewsPages';
 export { WritingPage } from './WritingPage';
 export { ComesNextPage, IdeaPage, IdeasLeftOut } from './ComesNext';
 export { MakePage, StartPost } from './MakePages';
+export { StartFromFile, StartNewsletter } from './StartFrom';
+export type { ForWhom } from './StartFrom';
 export { WrittenPage } from './WrittenPage';
 export type { WrittenItem, WrittenKind } from './WrittenPage';
 export { EarlierWords, PostPage } from './PostPage';

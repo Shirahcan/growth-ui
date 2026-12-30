@@ -167,6 +167,13 @@ describe('Whether our emails arrive', () => {
     expect(screen.getByText(/More than 3 in 1,000/)).toBeTruthy();
   });
 
+  it('says how many were not reached, even when nobody knows of how many', async () => {
+    answers['GET deliverability'] = ARRIVES([CHECK('complaints', { n: 0, of: 0 }), CHECK('bounces', { n: 2, of: 0, status: 'warn' })]);
+    mount(<ArrivesPage />);
+    expect(await screen.findByText('Not reached: 2')).toBeTruthy();
+    expect(screen.getByText('Not wanted: none counted yet')).toBeTruthy();
+  });
+
   it('keeps the lines, and says the two halves as one number', async () => {
     answers['GET deliverability'] = ARRIVES([CHECK('spf'), CHECK('complaints', { n: 0, of: 20, few: true })]);
     answers['PUT settings/deliverability'] = ARRIVES([CHECK('spf')]);
