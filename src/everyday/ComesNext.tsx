@@ -135,7 +135,7 @@ export function ComesNextPage() {
         <Card title="Ideas, from what people asked" says={writing ? 'I am looking for more. They come here in a moment.' : open.length === 0 && undated.length === 0 ? 'No idea waits for a decision.' : 'Questions people typed, and news from the official pages. No names.'}>
           <Rows label="Ideas">
             {undated.map((i) => <Row key={i.uuid} wide name={i.title} says="You took it. It has no day yet"><Go to={href('idea', i.uuid)}>Look at it</Go></Row>)}
-            {open.map((i) => <Row key={i.uuid} wide name={i.title} says={i.why}><Go to={href('idea', i.uuid)}>Look at it</Go></Row>)}
+            {open.map((i) => <Row key={i.uuid} wide name={i.title} says={<span className="ge-short">{i.why}</span>}><Go to={href('idea', i.uuid)}>Look at it</Go></Row>)}
           </Rows>
           {(ideas.data.notices ?? []).map((n) => <Say key={n} tone="warn">{n}</Say>)}
           <Acts>
