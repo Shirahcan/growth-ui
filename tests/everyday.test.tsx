@@ -381,7 +381,7 @@ describe('Written', () => {
   it('opens a post readers have on how it does, and one being written where it is written', async () => {
     answers = { 'GET everyday/written': { ...list, items: [list.items[0], { ...item, kind: 'post', uuid: 'p2', title: 'Fees', state: 'draft', people: null }] } };
     mount(<WrittenPage kind={null} onKind={vi.fn()} />);
-    expect((await screen.findAllByRole('link', { name: 'Open' })).map((a) => a.getAttribute('href'))).toEqual(['/g/post_live/p1', '/g/post/p2']);
+    expect((await screen.findAllByRole('link', { name: /^Open\s+\S/ })).map((a) => a.getAttribute('href'))).toEqual(['/g/post_live/p1', '/g/post/p2']);
   });
 
   it('helps when there is none of a kind', async () => {

@@ -55,7 +55,7 @@ export function WelcomePage() {
                 forWhom(s),
                 s.emails.length === 0 ? 'nothing written yet' : `${count(s.emails.length, 'email', 'emails')}${dueOn(s, s.emails.length) > 0 ? ` in ${count(dueOn(s, s.emails.length), 'day', 'days')}` : ''}`,
               ].join(', ') + (s.inside > 0 ? `. ${count(s.inside, 'person is', 'people are')} in it now` : s.done === 0 ? '. Never sent' : '')}>
-                <Go to={href('welcome_one', s.uuid)}>Open</Go>
+                <Go to={href('welcome_one', s.uuid)}>Open<span className="ge-hidden"> {s.name}</span></Go>
               </Row>
             ))}
           </Rows>

@@ -187,7 +187,7 @@ export function WrittenPage({ kind, onKind }: { kind: WrittenKind | null; onKind
 
                   return (
                     <Row key={`${i.kind}-${i.uuid}`} name={i.title || 'Without a title'} says={says(i, i.audience ? words.audiences[i.audience] ?? null : null)} pill={<Pill tone={pill.tone}>{pill.words}</Pill>}>
-                      <Go look="text" to={href(placeOf(i), i.uuid)}>Open</Go>
+                      <Go look="text" to={href(placeOf(i), i.uuid)}>Open<span className="ge-hidden"> {i.title || 'what has no title'}</span></Go>
                       <Dots about={i.title || KIND_NAMES[i.kind]} items={more(i)} />
                     </Row>
                   );
