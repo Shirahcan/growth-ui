@@ -113,7 +113,8 @@ export function EarlierBeside({ day, by, changed, more = 0, busy = false, refuse
   more?: number;
   busy?: boolean;
   refused?: string | null;
-  onBring: () => void;
+  /** Unset: they cannot come back now, and `refused` says why. */
+  onBring?: () => void;
   /** Where the list of earlier words is. */
   backTo: string;
 }) {
@@ -129,7 +130,7 @@ export function EarlierBeside({ day, by, changed, more = 0, busy = false, refuse
       {more > 0 ? <p className="ge-sub">And {count(more, 'more part', 'more parts')}.</p> : null}
       {refused ? <Say tone="warn">{refused}</Say> : null}
       <Acts>
-        {canEdit && total > 0 ? <Press look="go" busy={busy} onClick={onBring}>Bring these back</Press> : null}
+        {canEdit && total > 0 && onBring ? <Press look="go" busy={busy} onClick={onBring}>Bring these back</Press> : null}
         <Go look="text" to={backTo}>Keep today’s</Go>
       </Acts>
       {canEdit && total > 0 ? <p className="ge-sub">What stands in it now is kept too, under Earlier words.</p> : null}
