@@ -18,6 +18,35 @@ export type PageKind = 'post' | 'newsletter' | 'page' | 'template';
 export type SaysItIsOpen = (page: { kind: PageKind; id: string; window: string; wrote?: boolean; take?: boolean; leave?: boolean }) => Promise<{ mine: boolean; by: WhoWrites | null }>;
 
 const EVERY = 25_000;
+const KEPT = 'growth.this-window';
+let known: string | null = null;
+
+/**
+ * This window's own name, the same after it is loaded again: until 2026-12-30 a reload was told "you are writing here in
+ * another window". It is put aside only while the page is going away, so a second window opened from this one, which gets
+ * a copy of what is kept, never takes the same name.
+ */
+function thisWindow(): string {
+  if (known !== null) return known;
+  if (typeof window === 'undefined') return crypto.randomUUID();
+  const kept = (write?: string) => {
+    try {
+      const was = sessionStorage.getItem(KEPT);
+      if (write === undefined) sessionStorage.removeItem(KEPT);
+      else sessionStorage.setItem(KEPT, write);
+
+      return was;
+    } catch {
+      return null; // A browser that keeps nothing: the reload has a new name, as before.
+    }
+  };
+  const mine = kept() ?? crypto.randomUUID();
+  known = mine;
+  window.addEventListener('pagehide', () => void kept(mine));
+  window.addEventListener('pageshow', () => void kept());
+
+  return mine;
+}
 
 /**
  * One person at a time writes in a page. While somebody else does, `by` says who, and the page is only read; once they
@@ -27,7 +56,7 @@ export function useWritingIn(kind: PageKind, id: string, wrote: number | null, o
   const say = useEveryday().writingIn;
   const [by, setBy] = useState<WhoWrites | null>(null);
   const [taking, setTaking] = useState(false);
-  const [window_] = useState(() => crypto.randomUUID());
+  const [window_] = useState(thisWindow);
   const free = useRef(onFree);
   const words = useRef({ wrote, told: wrote });
   const held = useRef(false);
@@ -93,6 +122,7 @@ export function SomebodyWrites({ by, taking, onTake }: { by: WhoWrites; taking: 
       <p className="ge-sub">Since {moment(by.since)}. Two at once would undo each other’s words, so you can read it for now.</p>
       <Rows label="What you can do">
         <Row
+          wide
           name={by.last_word === null ? 'Nothing was written yet' : quiet === 0 ? 'The last word came just now' : `It is ${count(quiet, 'minute', 'minutes')} since the last word`}
           says={by.may_take ? `${by.you ? 'You can go on here.' : 'You can take over.'} What was kept stays.` : 'Once it is quiet for 5 minutes, you can take over.'}
         >

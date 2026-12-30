@@ -247,6 +247,19 @@ describe('Two people at once', () => {
     expect(writingIn.mock.lastCall?.[0]).toMatchObject({ kind: 'post', id: 'p1', leave: true });
   });
 
+  it('is the same window after it is loaded again, and never lends its name to a second one', async () => {
+    const writingIn = vi.fn(async (_: { window: string }) => ({ mine: true, by: null }));
+    mount(<Page wrote={null} onFree={vi.fn()} />, { writingIn });
+    await waitFor(() => expect(writingIn).toHaveBeenCalled());
+    const name = writingIn.mock.calls[0]![0].window;
+    expect(Object.values({ ...sessionStorage })).not.toContain(name);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(Object.values({ ...sessionStorage })).toContain(name);
+    // Back from the browser's own memory: it is open again, so nothing lies about.
+    window.dispatchEvent(new Event('pageshow'));
+    expect(Object.values({ ...sessionStorage })).not.toContain(name);
+  });
+
   it('keeps nobody from writing when it cannot be asked', async () => {
     const writingIn = vi.fn(async () => { throw new Error('No connection'); });
     mount(<Page wrote={null} onFree={vi.fn()} />, { writingIn });

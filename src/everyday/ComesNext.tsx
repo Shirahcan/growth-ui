@@ -156,7 +156,7 @@ export function IdeaPage({ uuid }: { uuid: string }) {
   const { data, failed, again } = useRead<{ idea: PlanIdea }>(`plan/ideas/${encodeURIComponent(uuid)}`);
   const [asking, setAsking] = useState<'day' | 'no' | null>(null);
   const idea = data?.idea ?? null;
-  usePlace(idea?.title ?? 'An idea', 'An idea', { label: 'What comes next', href: href('plan') });
+  usePlace(idea?.title ?? 'An idea', idea ? 'An idea' : undefined, { label: 'What comes next', href: href('plan') });
 
   if (idea === null) return <Mid>{failed ? <NotLoaded what="This idea" again={again} /> : <Bones what="the idea" />}</Mid>;
   const whom = words.audiences[idea.audience];
