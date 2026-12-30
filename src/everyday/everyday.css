@@ -115,6 +115,7 @@ textarea.ge-field { min-height: 100px; padding: 12px 15px; resize: vertical; }
 .ge-panel .ge-h { font-size: 19px; }
 .ge-panel .ge-acts .ge-btn { flex: 1 1 100%; }
 .ge-panel .ge-row { align-items: flex-end; }
+.ge-short { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .ge-notsaid { margin-bottom: 26px; padding-bottom: 22px; border-bottom: 1px solid var(--ge-line); }
 .ge-talk { display: grid; gap: 10px; margin-top: 14px; }
 .ge-talk .ge-say { margin: 0; }

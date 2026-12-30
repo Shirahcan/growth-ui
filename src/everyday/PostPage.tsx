@@ -319,7 +319,8 @@ export function EarlierWords({ uuid }: { uuid: string }) {
             {data.versions.map((v) => (
               <Row key={v.id} name={v.created_at ? `${when(v.created_at).replace(/^./, (c) => c.toUpperCase())}, ${clock(v.created_at)}${v.by_name ? `, ${v.by_name}` : ''}` : 'Before days were kept'} says={KEPT[v.kind] ?? 'Kept'} pill={v.current ? <Pill tone="good">Now</Pill> : undefined}>
                 <Dots about={`the words${v.created_at ? ` of ${when(v.created_at)}, ${clock(v.created_at)}` : ''}`} items={[
-                  { label: 'See what changed', hidden: !v.changes || v.changes.total === 0, act: () => setLook(v) },
+                  { label: 'See it beside today', hidden: v.current, to: href('post_beside', `${uuid}|${v.id}`) },
+                  { label: 'What changed then', hidden: !v.changes || v.changes.total === 0, act: () => setLook(v) },
                   { label: 'Bring these back', hidden: !canEdit || v.current, act: () => { setRefused(null); setBring(v); } },
                 ]} />
               </Row>

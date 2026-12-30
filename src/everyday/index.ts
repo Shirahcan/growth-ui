@@ -18,6 +18,7 @@ export { PostGoogle } from './studio/PostGoogle';
 export { BeforeItGoes, useBeforeTheBlog, type Looked } from './studio/BeforeItGoes';
 export { AboutPost, type PostDetails } from './studio/AboutPost';
 export { AskAboutIt, type Offered, type Said } from './studio/AskAboutIt';
+export { EarlierBeside, SomebodyWrites, useWritingIn, type PageKind, type SaysItIsOpen, type WhoWrites } from './studio/WritingIn';
 export { swapSentence, type GoingPost, type NotToSay } from './studio/types';
 export type { NoticeHost, NoticeNumbers, SignUpHost } from './host';
 export { NoticePage } from './notice/NoticePage';

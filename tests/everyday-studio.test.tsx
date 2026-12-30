@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { AboutPost, AskAboutIt, BeforeItGoes, useBeforeTheBlog, DeletePost, EverydayProvider, GrowthProvider, PostEmail, PostGoogle, PostUp, PutOnBlog, swapSentence, type EverydayHost, type GoingPost } from '../src';
+import { AboutPost, AskAboutIt, BeforeItGoes, useBeforeTheBlog, DeletePost, EverydayProvider, GrowthProvider, PostEmail, PostGoogle, PostUp, PutOnBlog, EarlierBeside, SomebodyWrites, useWritingIn, swapSentence, type EverydayHost, type GoingPost } from '../src';
 import { googleSays } from '../src/everyday/studio/BeforeItGoes';
 import type { BeforeTheBlog } from '../src/everyday/studio/types';
 
@@ -223,6 +223,45 @@ describe('The Check part', () => {
     expect(googleSays(g).good).toBe(true);
     expect(googleSays({ ...g, asked: [g.asked[1]!] }).says).toBe('“ita 60 days” is not in the title yet');
     expect(googleSays({ ...g, line: 'Short' }).says).toBe('The line under the title is too short');
+  });
+});
+
+describe('Two people at once', () => {
+  const by = { name: 'Lead Admin', you: false, since: '2026-12-30T14:04:00Z', last_word: null, may_take: true };
+  function Page({ wrote, onFree }: { wrote: number | null; onFree: () => void }) {
+    const writing = useWritingIn('post', 'p1', wrote, onFree);
+
+    return writing.by ? <SomebodyWrites by={writing.by} taking={writing.taking} onTake={writing.take} /> : <p>Write here</p>;
+  }
+
+  it('reads while a colleague writes, and may take over once it is quiet', async () => {
+    const writingIn = vi.fn(async (page: { take?: boolean; leave?: boolean }) => (page.take || page.leave ? { mine: true, by: null } : { mine: false, by }));
+    const onFree = vi.fn();
+    const { unmount } = mount(<Page wrote={null} onFree={onFree} />, { writingIn });
+    expect(await screen.findByRole('heading', { name: 'Lead Admin is writing here' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Take over' }));
+    expect(await screen.findByText('Write here')).toBeTruthy();
+    // The page is opened anew: the colleague's last words are in it.
+    expect(onFree).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(writingIn.mock.lastCall?.[0]).toMatchObject({ kind: 'post', id: 'p1', leave: true });
+  });
+
+  it('keeps nobody from writing when it cannot be asked', async () => {
+    const writingIn = vi.fn(async () => { throw new Error('No connection'); });
+    mount(<Page wrote={null} onFree={vi.fn()} />, { writingIn });
+    await waitFor(() => expect(writingIn).toHaveBeenCalled());
+    expect(screen.getByText('Write here')).toBeTruthy();
+    expect(onError).not.toHaveBeenCalled();
+  });
+
+  it('says what changed since, and brings the earlier words back', () => {
+    const onBring = vi.fn();
+    mount(<EarlierBeside day="2026-12-29T21:30:00Z" by="Ada Admin" changed={[{ label: 'What it costs', how: 'changed' }]} more={2} onBring={onBring} backTo="/g/post_earlier/p1" />);
+    expect(screen.getByText(/3 parts\. These are the words of .*, by Ada Admin\./)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Bring these back' }));
+    expect(onBring).toHaveBeenCalled();
+    expect(screen.getByRole('link', { name: 'Keep today’s' }).getAttribute('href')).toBe('/g/post_earlier/p1');
   });
 });
 

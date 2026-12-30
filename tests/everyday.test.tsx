@@ -494,7 +494,8 @@ describe('Earlier words', () => {
     };
     mount(<EarlierWords uuid="p1" />);
     fireEvent.click((await screen.findAllByRole('button', { name: /^More for: the words of/ }))[0]!);
-    fireEvent.click(await screen.findByRole('menuitem', { name: 'See what changed' }));
+    expect((await screen.findByRole('menuitem', { name: 'See it beside today' })).querySelector('a')?.getAttribute('href')).toBe('/g/post_beside/p1|v1');
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'What changed then' }));
     expect(await screen.findByText('the heading “Money”')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Good' }));
     fireEvent.click(screen.getAllByRole('button', { name: /^More for: the words of/ })[0]!);

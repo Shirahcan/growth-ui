@@ -62,7 +62,7 @@ export function AboutPost({ uuid, details, failed, again, inWords, stands, onFie
       ) : (
         <Rows label="About this post">
           <Row name="Title and picture" says={text(details.title) || 'It has no title yet'}>{press('Change', 'the title and the picture', () => onFields(['title', 'dek', 'cover'], 'The title and the picture', 'Also shown where the post is shared.'))}</Row>
-          <Row name="The short answer" says={text(details.answer) || 'None yet. Google and the assistants quote it'}>{press(text(details.answer) ? 'Change' : 'Write', 'the short answer', () => onFields(['answer'], 'The short answer', 'What the post says, in 15 to 60 words. Google and the assistants quote it.'))}</Row>
+          <Row name="The short answer" says={text(details.answer) ? <span className="ge-short">{text(details.answer)}</span> : 'None yet. Google and the assistants quote it'}>{press(text(details.answer) ? 'Change' : 'Write', 'the short answer', () => onFields(['answer'], 'The short answer', 'What the post says, in 15 to 60 words. Google and the assistants quote it.'))}</Row>
           <Row name="Who reads it" says={inWords('audience') || 'Everybody'}>{press('Change', 'who reads it', () => onFields(['audience'], 'Who reads it'))}</Row>
           <Row name="Who wrote it" says={inWords('author_id') || text(details.author_name) || 'Nobody is named'}>{press('Change', 'who wrote it', () => onFields(['author_id', 'author_name'], 'Who wrote it', 'A named person is trusted more.'))}</Row>
           <Row name="Its subject" says={text(details.category_id) ? inWords('category_id') : 'None yet'}>{press('Change', 'its subject', () => onFields(['category_id', 'tags'], 'Its subject', 'People look through the blog by subject.'))}</Row>

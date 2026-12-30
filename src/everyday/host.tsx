@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useGrowth } from '../GrowthProvider';
 import { unwrap, type Envelope } from '../plan/types';
 import { useGrowthChrome } from '../shell/useGrowthChrome';
+import type { SaysItIsOpen } from './studio/WritingIn';
 
 /**
  * The everyday pages of Growth (Portify plan growth-for-the-admin-2026-12-29): five places and one button, for the person
@@ -28,6 +29,8 @@ export type Place =
   | 'google' | 'google_tells' | 'google_page' | 'google_setup' | 'assistants'
   /** `post_ask`: where a post's words are changed, with something already asked of the assistant, `<uuid>|<the words>`. Nothing is written until the person presses. */
   | 'post_ask'
+  /** `post_beside`: earlier words of a post beside the words of now, `<uuid>|<the version>`. */
+  | 'post_beside'
   /** `post_email`: the one email a post brings, before it leaves. `post_up`: right after it went on the blog, or got its day. `post_google`: how Google shows it. */
   | 'post_email' | 'post_up' | 'post_google' |'templates' | 'template_from' | 'brand' | 'sources' | 'sender' | 'authors' | 'subjects';
 
@@ -128,6 +131,8 @@ export interface EverydayHost {
   me?: string;
   /** Shows something as its reader gets it. Unset: not offered. */
   reader?: (what: { kind: 'post' | 'newsletter' | 'notice' | 'page'; uuid: string; title: string }) => void;
+  /** Says that a page is open here, so two people never write in it at once. Unset: nobody is asked. */
+  writingIn?: SaysItIsOpen;
 }
 
 const HostContext = createContext<EverydayHost | null>(null);
