@@ -69,6 +69,8 @@ const SAID: Record<string, { name: string; says?: string }> = {
   'readiness.reader_questions': { name: 'Fewer than three questions are answered', says: 'Google likes to show them' },
   'readiness.next_step': { name: 'Nothing is offered at the end', says: 'Somebody who read it to the end wants to know what now' },
   'readiness.category': { name: 'It has no subject', says: 'People look through the blog by subject' },
+  no_form: { name: 'There is nowhere to sign up', says: 'Add the form where people leave their address' },
+  'email.open_check': { name: 'Something is still to look up', says: 'It is marked in the words' },
   'layout.verify_marker': { name: 'A number is still to look up', says: 'It is marked in the words' },
 };
 
