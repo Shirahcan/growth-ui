@@ -140,6 +140,20 @@ describe('a public post', () => {
     expect(bare).toContain('Guides by Ada Okafor');
   });
 
+  it('shows covers whole and the product\'s own picture where a post has none, and a searched list keeps its words', () => {
+    const covered = { ...card, slug: 'lmia-wages', title: 'LMIA wages', cover: { media: 'https://cdn.example/c.jpg', alt: 'A farm' } };
+    const list = (more: object) => html(<PublicBlogList posts={[covered, card]} categories={[]} active={null} meta={{ current_page: 1, last_page: 3 }} basePath="/blog?q=visa" {...more} />);
+
+    const out = list({ covers: 'whole', noCover: (p: { category: { name: string } | null }) => <i>{p.category?.name}</i> });
+    expect(out).toContain('class="gr-blog gr-blog-whole"');
+    expect(out).toContain('<div class="gr-blog-cover gr-blog-cover-own" aria-hidden="true"><i>Express Entry</i></div>');
+    expect(out).toContain('src="https://cdn.example/c.jpg"');
+    expect(out).toContain('href="/blog?q=visa&amp;page=2"');
+    // Without them, and with a picture of its own the product does not have for this one: as before.
+    expect(list({})).not.toContain('gr-blog-whole');
+    expect(list({ noCover: () => null })).toContain('gr-blog-cover-drawn');
+  });
+
   it('shows the cover under the title, once: never when the body or the design already shows it', () => {
     const covered: PublicBlogPost = { ...post, cover: { media: 'https://p.example/cover.jpg', alt: 'A family at the airport' } };
     const shown = (p: PublicBlogPost) => html(<PublicPostArticle post={p} design={p.body_format === 'pml' ? <div data-design /> : undefined} />).includes('class="gr-blog-article-cover"');

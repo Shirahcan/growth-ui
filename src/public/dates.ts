@@ -34,5 +34,6 @@ export function blogPageParam(raw: string | string[] | undefined): number {
 
 /** Page 1 is the bare address, so it never has two addresses (one canonical URL per page). */
 export function blogPageHref(basePath: string, page: number): string {
-  return page <= 1 ? basePath : `${basePath}?page=${page}`;
+  // A searched list keeps what was looked for: "/blog?q=visa" goes on as "/blog?q=visa&page=2".
+  return page <= 1 ? basePath : `${basePath}${basePath.includes('?') ? '&' : '?'}page=${page}`;
 }

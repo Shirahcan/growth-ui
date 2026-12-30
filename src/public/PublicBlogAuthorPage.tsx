@@ -1,6 +1,6 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { themeStyle, type GrowthTheme } from '../theme';
-import { PublicBlogList } from './PublicBlogList';
+import { PublicBlogList, type BlogCovers } from './PublicBlogList';
 import { mediaAt } from './media';
 import {
   DEFAULT_PUBLIC_PATHS,
@@ -29,13 +29,16 @@ export interface PublicBlogAuthorPageProps {
   paths?: PublicBlogPaths;
   locale?: string;
   theme?: Partial<GrowthTheme>;
+  /** As on the list. */
+  covers?: BlogCovers;
+  noCover?: (post: PublicBlogCard) => ReactNode;
 }
 
 const Anchor: PublicLink = ({ href, className, children, rel, 'aria-current': current }) => (
   <a href={href} className={className} rel={rel} aria-current={current}>{children}</a>
 );
 
-export function PublicBlogAuthorPage({ author, posts, meta, basePath, Link = Anchor, words, paths = DEFAULT_PUBLIC_PATHS, locale = 'en-CA', theme }: PublicBlogAuthorPageProps) {
+export function PublicBlogAuthorPage({ author, posts, meta, basePath, Link = Anchor, words, paths = DEFAULT_PUBLIC_PATHS, locale = 'en-CA', theme, covers, noCover }: PublicBlogAuthorPageProps) {
   const w = { ...DEFAULT_PUBLIC_WORDS, ...(words ?? {}) };
   const style: CSSProperties | undefined = theme ? themeStyle(theme) : undefined;
   // Nothing to say beyond the name (the host's h1 already says it): no profile block, just their guides.
@@ -64,7 +67,7 @@ export function PublicBlogAuthorPage({ author, posts, meta, basePath, Link = Anc
       ) : null}
 
       <h2 className="gr-blog-h gr-blog-author-page-heading">{w.postsBy(author.name)}</h2>
-      <PublicBlogList posts={posts} categories={[]} active={null} meta={meta} basePath={basePath} Link={Link} words={words} paths={paths} locale={locale} lead={false} />
+      <PublicBlogList posts={posts} categories={[]} active={null} meta={meta} basePath={basePath} Link={Link} words={words} paths={paths} locale={locale} lead={false} covers={covers} noCover={noCover} />
     </div>
   );
 }

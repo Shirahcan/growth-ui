@@ -56,6 +56,11 @@
 .gr-blog-cover img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 400ms ease; }
 .gr-blog-card:hover .gr-blog-cover img { transform: scale(1.03); }
 @media (prefers-reduced-motion: reduce) { .gr-blog-cover img { transition: none; } .gr-blog-card:hover .gr-blog-cover img { transform: none; } }
+/* Covers that carry words are never cut: the whole picture in a frame of nearly its own shape, the rest is ground. */
+.gr-blog-whole .gr-blog-card .gr-blog-cover { aspect-ratio: 16 / 9; }
+.gr-blog-whole .gr-blog-cover img { object-fit: contain; }
+.gr-blog-whole .gr-blog-card:hover .gr-blog-cover img { transform: none; }
+.gr-blog-whole .gr-blog-cover-own img { object-fit: cover; }
 /* No picture: the category set large on the accent tint, so a list of picture-less posts still reads as designed. */
 .gr-blog-cover-drawn {
   display: flex;

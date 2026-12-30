@@ -42,13 +42,19 @@ export interface PublicBlogListProps {
   empty?: ReactNode;
   /** The newest post leads the blog home's first page, wide (default on). */
   lead?: boolean;
+  /** `whole`: a cover is never cut, for a blog whose covers carry words (default: it fills its frame, cut where it must). */
+  covers?: BlogCovers;
+  /** The product's own picture for a post without a cover, in the cover's frame. Decorative: the title names the post. */
+  noCover?: (post: PublicBlogCard) => ReactNode;
 }
+
+export type BlogCovers = 'cut' | 'whole';
 
 const Anchor: PublicLink = ({ href, className, children, rel, 'aria-current': current }) => (
   <a href={href} className={className} rel={rel} aria-current={current}>{children}</a>
 );
 
-export function PublicBlogList({ posts, categories, active, meta, basePath, Link = Anchor, words, paths = DEFAULT_PUBLIC_PATHS, locale = 'en-CA', theme, empty, lead = true }: PublicBlogListProps) {
+export function PublicBlogList({ posts, categories, active, meta, basePath, Link = Anchor, words, paths = DEFAULT_PUBLIC_PATHS, locale = 'en-CA', theme, empty, lead = true, covers = 'cut', noCover }: PublicBlogListProps) {
   const w = { ...DEFAULT_PUBLIC_WORDS, ...(words ?? {}) };
   const style: CSSProperties | undefined = theme ? themeStyle(theme) : undefined;
   // The newest post leads the blog home's first page; a category page and later pages are a plain grid.
@@ -56,12 +62,12 @@ export function PublicBlogList({ posts, categories, active, meta, basePath, Link
   const rest = leading ? posts.slice(1) : posts;
 
   return (
-    <div className="gr-blog" style={style}>
+    <div className={covers === 'whole' ? 'gr-blog gr-blog-whole' : 'gr-blog'} style={style}>
       <BlogCategoryRow categories={categories} active={active} Link={Link} words={w} paths={paths} />
       {posts.length === 0 && empty ? empty : (
         <>
-          {leading ? <BlogLeadStory post={leading} Link={Link} words={w} paths={paths} locale={locale} /> : null}
-          <BlogCardGrid posts={rest} Link={Link} words={w} paths={paths} locale={locale} />
+          {leading ? <BlogLeadStory post={leading} Link={Link} words={w} paths={paths} locale={locale} noCover={noCover} /> : null}
+          <BlogCardGrid posts={rest} Link={Link} words={w} paths={paths} locale={locale} noCover={noCover} />
         </>
       )}
       <BlogPager meta={meta} basePath={basePath} Link={Link} words={w} />
@@ -92,16 +98,16 @@ export function BlogCategoryRow({ categories, active, Link, words, paths }: Part
   );
 }
 
-type CardParts = Parts & { paths: PublicBlogPaths; locale: string };
+type CardParts = Parts & { paths: PublicBlogPaths; locale: string; noCover?: PublicBlogListProps['noCover'] };
 
 /**
  * The blog home's newest post, wide: the picture on one side, the words on the other (owner 2026-12-19: the list was
  * "too anemic, missing cover photos"). Its picture loads eagerly, it is the page's largest paint.
  */
-export function BlogLeadStory({ post, Link, words, paths, locale }: CardParts & { post: PublicBlogCard }) {
+export function BlogLeadStory({ post, Link, words, paths, locale, noCover }: CardParts & { post: PublicBlogCard }) {
   return (
     <article data-blog-slug={post.slug} className="gr-blog-card gr-blog-lead">
-      <BlogCardCover post={post} eager />
+      <BlogCardCover post={post} noCover={noCover} eager />
       <div className="gr-blog-lead-words">
         <p className="gr-blog-lead-label">
           {words.latest}
@@ -119,14 +125,14 @@ export function BlogLeadStory({ post, Link, words, paths, locale }: CardParts & 
 }
 
 /** Three across from a laptop up, four only once the column itself is wide; 12 a page fills both evenly. */
-export function BlogCardGrid({ posts, Link, words, paths, locale }: CardParts & { posts: PublicBlogCard[] }) {
+export function BlogCardGrid({ posts, Link, words, paths, locale, noCover }: CardParts & { posts: PublicBlogCard[] }) {
   if (posts.length === 0) return null;
 
   return (
     <ul className="gr-blog-grid">
       {posts.map((post) => (
         <li key={post.slug} data-blog-slug={post.slug} className="gr-blog-card">
-          <BlogCardCover post={post} />
+          <BlogCardCover post={post} noCover={noCover} />
           <span className="gr-blog-read">{words.read}</span>
           {post.category ? <p className="gr-blog-card-category">{post.category.name}</p> : null}
           <h2 className="gr-blog-card-title">
@@ -148,7 +154,7 @@ export function BlogCardGrid({ posts, Link, words, paths, locale }: CardParts & 
 const LEAD_SIZES = '(min-width: 1024px) 760px, 100vw';
 const CARD_SIZES = '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw';
 
-export function BlogCardCover({ post, eager = false }: { post: PublicBlogCard; eager?: boolean }) {
+export function BlogCardCover({ post, eager = false, noCover }: { post: PublicBlogCard; eager?: boolean; noCover?: PublicBlogListProps['noCover'] }) {
   const media = post.cover?.media?.trim();
   if (media) {
     return (
@@ -164,6 +170,9 @@ export function BlogCardCover({ post, eager = false }: { post: PublicBlogCard; e
       </div>
     );
   }
+
+  const own = noCover?.(post);
+  if (own) return <div className="gr-blog-cover gr-blog-cover-own" aria-hidden="true">{own}</div>;
 
   const category = post.category?.name?.trim();
 
