@@ -25,6 +25,8 @@ function mount(ui: React.ReactNode, host: Partial<EverydayHost> = {}, describeAu
 const calls = (method: string) => request.mock.calls.filter(([m]) => m === method).map(([, path, body]) => [path, body]);
 
 beforeEach(() => {
+  // The days in these tests are December 2026; a later year is rightly said beside them.
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T15:00:00Z') });
   vi.clearAllMocks();
   answers = {};
   request = vi.fn(async (method: string, path: string) => {

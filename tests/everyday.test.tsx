@@ -44,6 +44,7 @@ const onError = vi.fn();
 const onNotice = vi.fn();
 
 beforeEach(() => {
+  vi.useRealTimers();
   vi.clearAllMocks();
   answers = {};
   request = vi.fn(async (method: string, path: string) => {
@@ -484,6 +485,8 @@ describe('Sharing a post', () => {
   const piece = (channel: string, over = {}) => ({ channel, saved: false, fields: {}, ai_used: null, made_by: null, updated_at: null, copied_at: null, copied_by: null, checks: { ready: true, items: [], verify_open: false }, ...over });
 
   it('offers the words, and says where it was posted', async () => {
+    // The year of a day is said once it is another year.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-30T15:00:00Z') });
     answers = {
       'GET blog/posts/p1/channels': { post_url: 'https://x/blog/a', channels: [piece('linkedin_post', { saved: true, fields: { hook: 'You are invited.', pain: 'Now you have 60 days.' } }), piece('google_post', { shared_at: '2026-12-29T09:00:00Z', shared_by: 'Ada' }), piece('medium'), piece('linkedin_article')] },
       'GET everyday/posts/p1': { post: POST }, 'POST blog/posts/p1/channels/linkedin_post/shared': { channel: piece('linkedin_post', { shared_at: '2026-12-30T09:00:00Z' }) },

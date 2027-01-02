@@ -81,7 +81,8 @@
 .ge-letter-phone { max-width: 375px; }
 .ge-letter-head { padding: 14px 18px; border-bottom: 1px solid var(--ge-line); overflow-wrap: anywhere; }
 .ge-letter-head b { display: block; font-size: 17px; }
-.ge-letter-frame { display: block; width: 100%; border: 0; background: #fff; color-scheme: light; }
+.ge-letter-room { overflow: hidden; }
+.ge-letter-frame { display: block; max-width: none; transform-origin: 0 0; border: 0; background: #fff; color-scheme: light; }
 .ge-letter-words { margin: 0; max-width: none; padding: 16px 18px; }
 .ge-bar { height: 12px; margin-top: 14px; border-radius: 9px; background: #e6e9f6; overflow: hidden; }
 .ge-bar i { display: block; height: 100%; border-radius: 9px; background: var(--gr-accent, #4361ee); }
